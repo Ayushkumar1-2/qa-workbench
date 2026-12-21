@@ -1,0 +1,68 @@
+/* The Python app fills the space under the header and scrolls inside it. */
+body {
+  height: 100dvh;
+}
+main {
+  position: relative;
+  min-height: 0;
+}
+.app,
+.python {
+  height: 100%;
+}
+.python {
+  position: relative;
+  isolation: isolate;
+}
+.python:not(.ready) {
+  visibility: hidden;
+}
+.python > div {
+  height: 100%;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 20px;
+}
+.loading-card {
+  width: min(520px, 100%);
+}
+.loading-card h1 {
+  margin-bottom: 12px;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 780;
+  letter-spacing: -0.035em;
+}
+.loading-card p {
+  margin-bottom: 12px;
+}
+.bar {
+  height: 10px;
+  margin: 24px 0 16px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--line);
+}
+.bar i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--pass);
+  animation: slide 1.6s ease-in-out infinite alternate;
+}
+[data-state='error'] .bar i {
+  width: 100%;
+  background: var(--fail);
+  animation: none;
+}
+@keyframes slide {
+  to {
+    transform: translateX(150%);
+  }
+}

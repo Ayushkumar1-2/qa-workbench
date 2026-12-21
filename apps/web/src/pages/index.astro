@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+import { REPO, href, modules } from '../data/site';
+import '../styles/home.css';
+
+const steps = [
+  {
+    title: 'Open a page or copy a folder',
+    text: 'The two tools run in your browser. The two templates are folders you copy into your own repository.',
+  },
+  {
+    title: 'Use your own files',
+    text: 'Your browser reads them directly. There is no server that could receive them.',
+  },
+  {
+    title: 'Take the report with you',
+    text: 'Download it as a file, or run the same checks from the command line or in GitHub Actions.',
+  },
+];
+---
+
+<Base
+  title="qa-workbench: testing tools that show their evidence"
+  description="Four open-source tools for testing AI answers, releases, web apps and APIs. Free, no account, and your data stays on your device."
+>
+  <section class="field">
+    <div class="wrap hero">
+      <div>
+        <h1>Testing tools that show their evidence</h1>
+        <p class="lead">
+          Four open-source tools for AI answers, releases, web apps and APIs. Free, no account, and your data stays on
+          your device.
+        </p>
+        <div class="actions">
+          <a class="btn primary" href="#tools">
+            See the tools
+          </a>
+          <a class="btn" href={REPO}>
+            View code
+          </a>
+        </div>
+      </div>
+      <dl class="panel" aria-label="What each tool checks">
+        {modules.map((m) => (
+          <div class="panel-row">
+            <dt>{m.area}</dt>
+            <dd>
+              <ul>
+                {m.checks.map((check) => (
+                  <li class="tile">{check}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap section" id="tools" aria-labelledby="tools-title">
+    <h2 id="tools-title">Pick the job</h2>
+    {modules.every((m) => !m.version) && (
+      <p>All four are still being built. The browser app below shows the foundation they will run on.</p>
+    )}
+    <ul class="tools">
+      {modules.map((m) => (
+        <li>
+          <h3 class="mono">{m.name}</h3>
+          <p>{m.summary}</p>
+          {m.version ? <span class="pill pass">{m.version}</span> : <span class="pill">In development</span>}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="how-title">
+    <div class="wrap section">
+      <h2 id="how-title">Your files never leave your device</h2>
+      <ol class="steps">
+        {steps.map((step) => (
+          <li>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="actions">
+        <a class="btn" href={href('privacy/')}>
+          How privacy works
+        </a>
+        <a class="btn" href={href('app/')}>
+          Open the browser app
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>

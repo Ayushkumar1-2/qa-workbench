@@ -1,0 +1,113 @@
+/* Design tokens. Colours come from the portfolio, so both sites read as one identity. */
+@font-face {
+  font-family: Inter;
+  src: url('../fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/jetbrains-mono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+/* Matches Inter's metrics, so text does not move when the font arrives. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --pass: #37c983;
+  --on-pass: #06251a;
+  --ink: #0b1b2b;
+
+  --sans: Inter, 'Inter Fallback', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 32px;
+  --s5: 48px;
+  --s6: 64px;
+  --s7: 96px;
+  --radius: 12px;
+  --radius-s: 6px;
+
+  /* Light theme */
+  color-scheme: light;
+  --bg: #fbfbf8;
+  --text: #0b1b2b;
+  --muted: #48586a;
+  --line: #d3dbdf;
+  --card: #ffffff;
+  --accent: #0a7547;
+  --field: #37c983;
+  --on-field: #0b1b2b;
+  --field-line: #0b1b2b;
+  --panel: #0b1b2b;
+  --on-panel: #ffffff;
+  --panel-muted: #b9c7d5;
+  --panel-line: #3b5169;
+  --btn: #0b1b2b;
+  --on-btn: #ffffff;
+  --focus: #0b1b2b;
+  --warn: #8a5300;
+  --warn-bg: #fdf0d5;
+  --fail: #b3261e;
+  --fail-bg: #fce8e6;
+  --pass-bg: #dcf5e8;
+}
+
+/* The dark values appear twice: for a saved choice, and for visitors whose system is dark. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1b2b;
+  --text: #e9f0f5;
+  --muted: #a9bac9;
+  --line: #2a4259;
+  --card: #11263a;
+  --accent: #37c983;
+  --field: #0b1b2b;
+  --on-field: #e9f0f5;
+  --field-line: #4b657f;
+  --panel: #14304a;
+  --panel-line: #45617c;
+  --btn: #37c983;
+  --on-btn: #06251a;
+  --focus: #37c983;
+  --warn: #f5c36b;
+  --warn-bg: #3a2c12;
+  --fail: #ff9e94;
+  --fail-bg: #43211f;
+  --pass-bg: #123c2c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0b1b2b;
+    --text: #e9f0f5;
+    --muted: #a9bac9;
+    --line: #2a4259;
+    --card: #11263a;
+    --accent: #37c983;
+    --field: #0b1b2b;
+    --on-field: #e9f0f5;
+    --field-line: #4b657f;
+    --panel: #14304a;
+    --panel-line: #45617c;
+    --btn: #37c983;
+    --on-btn: #06251a;
+    --focus: #37c983;
+    --warn: #f5c36b;
+    --warn-bg: #3a2c12;
+    --fail: #ff9e94;
+    --fail-bg: #43211f;
+    --pass-bg: #123c2c;
+  }
+}

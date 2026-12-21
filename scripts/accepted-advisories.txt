@@ -1,0 +1,6 @@
+# Advisories for packages inside the browser runtime that cannot be fixed yet, each with a reason.
+# Check again with every Pyodide or stlite update. CI fails on any advisory that is not listed here.
+
+# PyArrow is compiled into Pyodide, and no Pyodide release has a fixed version. The problem needs a hostile
+# Arrow IPC file read with pre-buffering. The app opens no Arrow files: Arrow only carries our own tables to the screen.
+PYSEC-2026-113

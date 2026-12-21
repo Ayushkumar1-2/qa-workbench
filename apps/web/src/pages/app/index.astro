@@ -1,0 +1,64 @@
+---
+import Base from '../../layouts/Base.astro';
+import { href } from '../../data/site';
+import '../../styles/app.css';
+---
+
+<Base
+  title="Browser app | qa-workbench"
+  description="Run the qa-workbench Python tools in your browser. Your files stay on your device."
+  policy="python"
+>
+  <link slot="head" rel="stylesheet" href={href('app/runtime/stlite/stlite.css')} />
+  <div class="app">
+    <div class="loading" id="loading">
+      <div class="loading-card">
+        <h1>Loading Python in your browser</h1>
+        <p>The first visit downloads about 30 MB. After that, your browser keeps a copy.</p>
+        <div class="bar" aria-hidden="true">
+          <i></i>
+        </div>
+        <p class="mono" id="loading-step" role="status">
+          Starting
+        </p>
+        <p id="loading-slow" hidden>
+          This is taking longer than usual. A slow connection can need a few minutes. If nothing changes, reload the
+          page.
+        </p>
+        <div id="loading-error" hidden>
+          <p>
+            Check your connection and reload the page. Chrome, Edge, Firefox and Safari work in their latest two
+            versions.
+          </p>
+          <p>
+            <a class="btn primary" href="">
+              Reload
+            </a>
+          </p>
+        </div>
+        <noscript>
+          <p>This page needs JavaScript, because the tools run in your browser.</p>
+        </noscript>
+      </div>
+    </div>
+    <div class="python" id="python" aria-busy="true"></div>
+    <div class="loading" id="deleted" hidden>
+      <div class="loading-card">
+        <h1 tabindex="-1">All your data was deleted</h1>
+        <p>qa-workbench has nothing saved in this browser. The app has stopped, so nothing new is saved either.</p>
+        <p class="actions">
+          <a class="btn primary" href={href('')}>
+            Go to the start page
+          </a>
+          <a class="btn" href={href('app/')}>
+            Open the app again
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+  <Fragment slot="footer" />
+</Base>
+<script>
+  import '../../scripts/app.ts';
+</script>

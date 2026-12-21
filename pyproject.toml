@@ -1,0 +1,25 @@
+# Shared tool settings for all Python code in the monorepo. The packages have their own pyproject.toml.
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["apps/web/app", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "PL", "C4", "ARG", "TID", "PTH"]
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/test_*.py" = ["S101"]
+"scripts/*.py" = ["S603", "S607"]
+# stlite runs page scripts with top-level await.
+"apps/web/app/{main,views/*}.py" = ["F704", "PLE1142"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config --import-mode=importlib"
+pythonpath = ["scripts", "apps/web/app"]
+timeout = 30
+markers = ["security: covers a threat in docs/threat-models"]

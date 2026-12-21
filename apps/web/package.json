@@ -1,0 +1,25 @@
+{
+  "name": "@qa-workbench/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check && tsc --noEmit",
+    "test:e2e": "playwright test",
+    "links": "node links.mjs",
+    "lighthouse": "node lighthouse.mjs"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "astro": "^7.5.2",
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.9.1",
+    "linkinator": "^8.1.0",
+    "typescript": "6.0.3"
+  }
+}

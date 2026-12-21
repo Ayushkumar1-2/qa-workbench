@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" font-family="Inter, Arial, sans-serif" font-size="16" fill="#0b1b2b">
+  <rect width="880" height="330" rx="12" fill="#fbfbf8"/>
+  <rect x="270" y="24" width="586" height="282" rx="12" fill="none" stroke="#48586a" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="290" y="52" font-weight="700">Your browser</text>
+  <g fill="#fff" stroke="#0b1b2b" stroke-width="1.5">
+    <rect x="24" y="130" width="170" height="70" rx="8"/>
+    <rect x="300" y="130" width="170" height="70" rx="8"/>
+    <rect x="650" y="80" width="180" height="70" rx="8"/>
+    <rect x="650" y="210" width="180" height="70" rx="8"/>
+    <rect x="300" y="240" width="170" height="48" rx="8"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="109" y="160" font-weight="700">GitHub Pages</text><text x="109" y="182">site files only</text>
+    <text x="385" y="160" font-weight="700">Page</text><text x="385" y="182">strict policy</text>
+    <text x="740" y="110" font-weight="700">Python worker</text><text x="740" y="132">same policy</text>
+    <text x="740" y="240" font-weight="700">IndexedDB</text><text x="740" y="262">qa-workbench</text>
+    <text x="385" y="270" font-weight="700">Your files</text>
+    <text x="232" y="152" font-size="14">HTTPS</text>
+    <text x="560" y="126" font-size="14">file content</text>
+  </g>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#0a7547"/></marker></defs>
+  <g stroke="#0a7547" stroke-width="2.5" fill="none">
+    <path d="M194 165H298" marker-end="url(#a)"/>
+    <path d="M385 240V202" marker-end="url(#a)"/>
+    <path d="M470 160L648 118" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M740 150V208" marker-start="url(#a)" marker-end="url(#a)"/>
+  </g>
+</svg>

@@ -1,0 +1,125 @@
+---
+import '@qa-workbench/design-system/css/tokens.css';
+import '@qa-workbench/design-system/css/components.css';
+import interFont from '@qa-workbench/design-system/fonts/inter.woff2?url';
+import { csp } from '../data/csp';
+import { AUTHOR, REPO, href } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** File name in /og/, without the extension. */
+  image?: string;
+  policy?: keyof typeof csp;
+  noindex?: boolean;
+}
+const { title, description, image = 'home', policy = 'page', noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL(href(`og/${image}.png`), Astro.site).href;
+const privacy = href('privacy/');
+const current = (path: string) => (Astro.url.pathname === path ? 'page' : undefined);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={csp[policy]} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="qa-workbench" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#37c983" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1b2b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" href={interFont} as="font" type="font/woff2" crossorigin />
+    <script is:inline src={href('theme.js')}></script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href={href('')}>
+          qa-workbench
+        </a>
+        <nav aria-label="Main">
+          <ul>
+            <li class="optional">
+              <a href={href('#tools')}>Tools</a>
+            </li>
+            <li>
+              <a href={privacy} aria-current={current(privacy)}>
+                Privacy
+              </a>
+            </li>
+            <li>
+              <a href={REPO}>Code</a>
+            </li>
+          </ul>
+        </nav>
+        <button class="icon-btn theme" type="button" aria-label="Dark theme" aria-pressed="false">
+          <svg
+            class="moon"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linejoin="round"
+          >
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <svg
+            class="sun"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <slot name="footer">
+      <footer class="site-footer">
+        <div class="wrap">
+          <span>
+            Made by <a href={AUTHOR.portfolio}>{AUTHOR.name}</a>
+          </span>
+          <ul>
+            <li>
+              <a href={privacy}>Privacy</a>
+            </li>
+            <li>
+              <a href={`${REPO}/blob/main/SECURITY.md`}>Report a vulnerability</a>
+            </li>
+            <li>
+              <a href={AUTHOR.linkedin}>LinkedIn</a>
+            </li>
+          </ul>
+        </div>
+      </footer>
+    </slot>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../data/site';
+import '../styles/prose.css';
+---
+
+<Base title="Page not found | qa-workbench" description="This page does not exist." noindex>
+  <div class="wrap prose">
+    <h1>Page not found</h1>
+    <p>The address may be mistyped, or the page may have moved.</p>
+    <p>
+      <a class="btn primary" href={href('')}>
+        Go to the start page
+      </a>
+    </p>
+  </div>
+</Base>

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stops a push that contains a secret or internal data. Enable with: git config core.hooksPath .githooks
+set -e
+if [ -x .venv/bin/python ]; then python=.venv/bin/python
+elif [ -x .venv/Scripts/python.exe ]; then python=.venv/Scripts/python.exe
+else python=python3; fi
+"$python" scripts/confidentiality_scan.py
+gitleaks git --no-banner --redact --log-opts=--all .

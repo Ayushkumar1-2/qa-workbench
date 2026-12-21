@@ -1,0 +1,11 @@
+{
+  "name": "@qa-workbench/design-system",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*"
+  },
+  "scripts": {
+    "og": "node scripts/og.mjs"
+  }
+}

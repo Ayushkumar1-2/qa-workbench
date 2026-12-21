@@ -1,0 +1,11 @@
+{
+  "home": {
+    "title": "Testing tools that show their evidence",
+    "rows": [
+      ["sources", "grounding", "refusals", "PII leaks"],
+      ["merged", "deployed", "CI status", "diff risk"],
+      ["roles", "checkout", "XSS", "keyboard"],
+      ["contracts", "auth", "ETags", "XXE"]
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+# One safe string per line, followed by two spaces, "# " and the reason.
+i@izs.me  # public address of an npm author, in a deprecation notice inside package-lock.json

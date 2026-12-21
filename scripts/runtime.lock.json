@@ -1,0 +1,112 @@
+{
+  "stlite": {
+    "version": "1.14.0",
+    "streamlit": "1.65.0",
+    "url": "https://registry.npmjs.org/@stlite/browser/-/browser-1.14.0.tgz",
+    "sha256": "ca5ab1808047b97a7788e815f822f75357b7b934d3d0a59b881b15af43975acb",
+    "bundle": "index-Dd9QcQbB-dQRDOLMV.js",
+    "patches": [
+      {
+        "file": "stlite.js",
+        "why": "mount() drops the kernel's documented `worker` option. Passing it through lets the page start the worker itself, so the worker inherits the page's CSP.",
+        "find": "u=n({...i,",
+        "replace": "u=n({...i,worker:e.worker,"
+      },
+      {
+        "file": "index-Dd9QcQbB-dQRDOLMV.js",
+        "why": "Streamlit test-fetches every download URL. stlite serves downloads through a made-up host, stlite.invalid, so the check always fails and logs an error.",
+        "find": "async checkSourceUrlResponse(s,ve,we){let De=",
+        "replace": "async checkSourceUrlResponse(s,ve,we){if(new URL(s,location.href).hostname===`stlite.invalid`)return;let De="
+      },
+      {
+        "file": "index-Dd9QcQbB-dQRDOLMV.js",
+        "why": "Accessibility: aria-expanded is not allowed on a <section>, so screen readers get an invalid state. A data attribute keeps the information.",
+        "find": "\"data-testid\":`stSidebar`,\"aria-expanded\":!De",
+        "replace": "\"data-testid\":`stSidebar`,\"data-expanded\":!De"
+      }
+    ]
+  },
+  "pyodide": {
+    "version": "314.0.3",
+    "url": "https://cdn.jsdelivr.net/pyodide/v314.0.3/full/",
+    "lockSha256": "c963d22858f6bcb8f41586a2142f03905ab370c88ea22a86a2736e95fac2a8f3",
+    "core": [
+      {
+        "name": "pyodide.mjs",
+        "sha256": "5cfc46f5dcbaf2a16f26e2363f441873eb424762609cc03db00d6a2ace4d00e5"
+      },
+      {
+        "name": "pyodide.asm.mjs",
+        "sha256": "1a9775427ef6e8abaa7db88ece0515422d1886915ae5c9093776410c865dfd8d"
+      },
+      {
+        "name": "pyodide.asm.wasm",
+        "sha256": "e7f8fac36f8bf11085309cbc5c829b3ec3057c18bf1d73b05a6741612d63cdbf"
+      },
+      {
+        "name": "python_stdlib.zip",
+        "sha256": "444c770dfd75a32097fc0a7d5c1413fd3140601f49c3a1f2e9af0376fcd124b4"
+      }
+    ],
+    "packages": [
+      "micropip",
+      "pyodide-http",
+      "pyodide-unix-timezones",
+      "altair",
+      "jinja2",
+      "numpy",
+      "packaging",
+      "pandas",
+      "protobuf",
+      "pyarrow",
+      "pyyaml",
+      "typing-extensions"
+    ]
+  },
+  "pypi": [
+    {
+      "name": "itsdangerous",
+      "version": "2.2.0",
+      "imports": ["itsdangerous"],
+      "url": "https://files.pythonhosted.org/packages/04/96/92447566d16df59b2a776c0fb82dbc4d9e07cd95062562af01e408583fc4/itsdangerous-2.2.0-py3-none-any.whl",
+      "sha256": "c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef"
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.37",
+      "imports": ["multipart", "python_multipart"],
+      "url": "https://files.pythonhosted.org/packages/ba/0c/7cac656d268ae5b1c7626759d5481e1235656c6dfd21db32d0c8cdd9f066/python_multipart-0.0.37-py3-none-any.whl",
+      "sha256": "d5b93904aa435d764f9fe8136daf870671aeaba51655be8c1112131bfe8369cd"
+    },
+    {
+      "name": "starlette",
+      "version": "1.11.2",
+      "imports": ["starlette"],
+      "url": "https://files.pythonhosted.org/packages/4f/c5/fe416a5a1e7666ad242bfe3fc875a3e0bc41636d0dbe55392ea6cabdda36/starlette-1.11.2-py3-none-any.whl",
+      "sha256": "90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1"
+    },
+    {
+      "name": "anyio",
+      "version": "4.14.2",
+      "imports": ["anyio"],
+      "depends": ["idna", "typing-extensions"],
+      "url": "https://files.pythonhosted.org/packages/da/35/f2287558c17e29fafc8ef3daf819bb9834061cfa43bff8014f7df7f63bdc/anyio-4.14.2-py3-none-any.whl",
+      "sha256": "9f505dda5ac9f0c8309b5e8bd445a8c2bf7246f3ce950121e45ea15bc41d1494"
+    },
+    {
+      "name": "idna",
+      "version": "3.22",
+      "imports": ["idna"],
+      "url": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+      "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+    }
+  ],
+  "stubs": [
+    {
+      "name": "pillow",
+      "version": "12.99.0",
+      "module": "PIL",
+      "why": "Streamlit lists Pillow as a dependency but only loads it to show images, which the tools never do. Pyodide's build has known vulnerabilities, so the site ships an empty stand-in instead."
+    }
+  ]
+}
