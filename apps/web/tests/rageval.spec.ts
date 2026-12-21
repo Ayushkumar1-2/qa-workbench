@@ -78,7 +78,7 @@ test.describe('from the example to a saved comparison', () => {
     expect(report.text).toContain('<title>Failed: toy-baseline');
     const results = await save(page, 'Download results');
     expect(results.name).toBe('toy-baseline.json');
-    expect(JSON.parse(results.text)).toMatchObject({ format: 'rageval-run', name: 'toy-baseline' });
+    expect(JSON.parse(results.text)).toMatchObject({ format: 'rageval-results', name: 'toy-baseline' });
   });
 
   test('two saved runs can be compared after a reload', async () => {
@@ -184,7 +184,7 @@ test.describe('own files', () => {
     const evidence = page.getByText('Evidence', { exact: true });
     await expect(evidence).toHaveCount(XSS.length);
     for (const row of await evidence.all()) await row.click();
-    await expect(page.getByText('Retrieved text')).toHaveCount(XSS.length);
+    await expect(page.getByText('Retrieved text', { exact: true })).toHaveCount(XSS.length);
     for (const text of XSS) await expect(page.getByText(text).first()).toBeVisible();
     await page.getByRole('button', { name: 'Save in this browser' }).click();
     await expect(page.getByText('1 item saved in this browser')).toBeVisible();
