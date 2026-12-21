@@ -42,6 +42,7 @@ const current = (path: string) => (Astro.url.pathname === path ? 'page' : undefi
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#37c983" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b1b2b" media="(prefers-color-scheme: dark)" />
+    <link rel="sitemap" href={href('sitemap.xml')} />
     <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" />
     <link rel="preload" href={interFont} as="font" type="font/woff2" crossorigin />
     <script is:inline src={href('theme.js')}></script>

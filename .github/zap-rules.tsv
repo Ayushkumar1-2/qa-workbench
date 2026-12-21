@@ -1,1 +1,12 @@
-# Rule ID	Action	Reason. Baseline findings are fixed, or ignored here with a reason.
+# Rule ID	Action	Reason
+10015	IGNORE	(GitHub Pages sets the caching headers. The site is public and holds no personal data.)
+10020	IGNORE	(GitHub Pages does not allow custom response headers. The remaining risk is in docs/threat-models/site.md.)
+10021	IGNORE	(GitHub Pages does not allow custom response headers. The site serves only its own files, with correct types.)
+10038	IGNORE	(Our pages set the policy in a meta tag, which the tests check. ZAP reports the portfolio pages on the same address.)
+10049	IGNORE	(The site is public and holds no personal data.)
+10050	IGNORE	(The site is public and holds no personal data.)
+10055	IGNORE	(The missing directive is frame-ancestors, which browsers ignore in a meta tag. See docs/threat-models/site.md.)
+10063	IGNORE	(GitHub Pages does not allow custom response headers. The site asks for no device permission.)
+10098	IGNORE	(GitHub Pages allows every origin to read its public files. The site has no private data.)
+10109	IGNORE	(Informational: the app page uses JavaScript.)
+90004	IGNORE	(GitHub Pages does not allow custom response headers. The app needs no cross-origin isolation.)

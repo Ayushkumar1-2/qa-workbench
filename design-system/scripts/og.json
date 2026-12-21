@@ -7,5 +7,20 @@
       ["roles", "checkout", "XSS", "keyboard"],
       ["contracts", "auth", "ETags", "XXE"]
     ]
+  },
+  "privacy": {
+    "title": "Your files never leave your device",
+    "rows": [
+      ["no account", "no server", "no ads", "no trackers"],
+      ["no CDN", "no cookies", "strict CSP", "tested"],
+      ["save", "export", "import", "delete all"]
+    ]
+  },
+  "app": {
+    "title": "Python that runs in your browser",
+    "rows": [
+      ["your files", "your device", "no upload", "no account"],
+      ["save", "export", "import", "delete all"]
+    ]
   }
 }
