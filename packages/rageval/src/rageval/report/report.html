@@ -50,7 +50,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>{{ 'Passed' if report.gate.passed else 'Failed' }}: {{ run.name }} | rageval report</title>
-<style>{{ style|safe }}</style>
+{# This is the package's own style sheet. #}
+<style>{{ style|safe }}</style>{# nosemgrep: python.flask.security.xss.audit.template-unescaped-with-safe.template-unescaped-with-safe #}
+
 </head>
 <body>
 <header>
@@ -134,7 +136,7 @@
 </fieldset>
 {% for result, status in cases %}
 {% set case = result.case %}
-<details class="case {{ 'passed' if result.passed else 'failed' }} {{ case.severity }} {{ status }}" id="case-{{ loop.index }}"{{ ' open' if not result.passed and loop.index <= 3 }}>
+<details class="case {{ 'passed' if result.passed else 'failed' }} {{ case.severity }} {{ status }}" id="case-{{ loop.index }}"{% if not result.passed and loop.index <= 3 %} open{% endif %}>
 <summary>
 <span class="verdict {{ 'pass' if result.passed else 'fail' }}">{{ 'Passed' if result.passed else 'Failed' }}</span>
 <span class="name"><span class="mono">{{ case.id }}</span> <span class="question">{{ case.question }}</span></span>

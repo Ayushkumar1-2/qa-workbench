@@ -25,6 +25,10 @@ explicit_package_bases = true
 module = "streamlit"
 ignore_missing_imports = true
 
+[tool.coverage.run]
+# Drawing code runs only inside the browser. The Playwright tests cover it.
+omit = ["*/workbench/results.py"]
+
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config --import-mode=importlib"
 pythonpath = ["scripts", "apps/web/app", "packages/rageval/src", "packages/rageval/tests"]

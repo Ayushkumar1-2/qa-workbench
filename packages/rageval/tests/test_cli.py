@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from conftest import Server
 
+import rageval
 from rageval import __version__
 from rageval.cli import main, printable
 from rageval.demo import demo_file
@@ -150,10 +151,11 @@ def test_printed_text_cannot_control_the_terminal_or_the_ci_log(
 
 def test_an_old_console_does_not_crash_the_command(folder: Path) -> None:
     (folder / "x.csv").write_text("id,question\nहिन्दी,Q\n", "utf-8")
+    source = str(Path(rageval.__file__).parent.parent)
     result = subprocess.run(
         [sys.executable, "-m", "rageval.cli", "run", "x.csv", "good.json"],
         cwd=folder,
-        env={"PYTHONIOENCODING": "cp1252", "SYSTEMROOT": "C:\\Windows", "PYTHONUTF8": "0"},
+        env={"PYTHONPATH": source, "PYTHONIOENCODING": "cp1252", "SYSTEMROOT": "C:\\Windows", "PYTHONUTF8": "0"},
         capture_output=True,
         check=False,
     )

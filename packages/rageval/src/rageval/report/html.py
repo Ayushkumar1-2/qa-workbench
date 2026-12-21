@@ -26,7 +26,7 @@ def _read(name: str) -> str:
 
 @cache
 def _template() -> Template:
-    environment = Environment(
+    environment = Environment(  # nosemgrep: direct-use-of-jinja2  # not a Flask app, and everything is escaped
         autoescape=True,
         loader=FunctionLoader(_read),
         undefined=StrictUndefined,

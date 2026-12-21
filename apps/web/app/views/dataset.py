@@ -38,7 +38,7 @@ def start_from_example() -> None:
 @st.dialog("Open a dataset")
 def open_other() -> None:
     st.write("This replaces the dataset on the page. You can undo it.")
-    upload = st.file_uploader("Golden dataset", type=["yaml", "yml", "csv"], help="YAML or CSV, up to 2 MB")
+    upload = st.file_uploader("Golden dataset", type=["yaml", "yml", "csv"], max_upload_size=2)
     names = {item.id: f"{item.name} ({item.updated[:10]})" for item in saved}
     chosen = st.selectbox("Or one that you saved", [*names], index=None, format_func=names.__getitem__)
     if not st.button("Open", type="primary"):

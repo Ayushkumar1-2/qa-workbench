@@ -129,7 +129,10 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: pip install --require-hashes -r requirements-semgrep.txt
-      - run: semgrep scan --error --metrics=off --config p/default --config p/security-audit --config p/github-actions
+      # The excluded rule is about Python 3.6. This project needs 3.12.
+      - run: >-
+          semgrep scan --error --metrics=off --config p/default --config p/security-audit --config p/github-actions
+          --exclude-rule python.lang.compatibility.python37.python37-compatibility-importlib2
 
   codeql:
     runs-on: ubuntu-24.04

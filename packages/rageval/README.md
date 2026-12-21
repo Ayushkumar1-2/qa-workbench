@@ -6,7 +6,7 @@ last version.
 [**Try it in your browser**](https://ayushkumar1-2.github.io/qa-workbench/app/) with example data. There is nothing to
 install, and your files stay on your device.
 
-![Opening the example data, reading the failed cases, and comparing with the guarded assistant](https://raw.githubusercontent.com/Ayushkumar1-2/qa-workbench/main/docs/images/rageval.gif)
+![Opening the example data, reading the failed cases, and comparing with the guarded assistant](../../docs/images/rageval.gif)
 
 ## What it catches
 

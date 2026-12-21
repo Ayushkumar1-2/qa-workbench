@@ -39,9 +39,11 @@ def ask_for_files() -> None:
     st.header("Use your own files")
     st.page_link("views/dataset.py", label="No dataset yet? Build one")
     with st.form("files"):
-        dataset_file = st.file_uploader("Golden dataset", type=["yaml", "yml", "csv"], help="YAML or CSV, up to 2 MB")
+        dataset_file = st.file_uploader("Golden dataset", type=["yaml", "yml", "csv"], max_upload_size=2)
         answers_file = st.file_uploader(
-            "Answers of your assistant", type=["json", "jsonl", "csv"], help="JSON, JSON Lines or CSV, up to 10 MB"
+            "Answers of your assistant",
+            type=["json", "jsonl", "csv"],
+            help="One entry for each case, with its id and the answer",
         )
         baseline_file = st.file_uploader(
             "Earlier results (optional)", type="json", help="A results file that you downloaded here or from the CLI"

@@ -99,3 +99,8 @@ main {
   color: var(--muted);
   font-size: 15px;
 }
+
+/* Streamlit leaves room for its own header bar, which this page does not have. */
+#python [data-testid='stMainBlockContainer'] {
+  padding-top: 48px;
+}
