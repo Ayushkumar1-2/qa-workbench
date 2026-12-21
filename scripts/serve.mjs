@@ -1,7 +1,8 @@
 // Serves the built site the way GitHub Pages does: under /qa-workbench/, compressed, with 404.html.
-// The Python runtime comes from apps/web/runtime, so local builds do not copy 60 MB each time.
+// The Python runtime comes from apps/web/runtime if that exists, so local builds do not copy 60 MB each time.
+// In CI it is already part of the built site.
 // Run with: node scripts/serve.mjs [port]
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,7 @@ import { createGzip } from 'node:zlib';
 const web = join(dirname(fileURLToPath(import.meta.url)), '../apps/web');
 const BASE = '/qa-workbench/';
 const RUNTIME = 'app/runtime/';
+const separateRuntime = existsSync(join(web, 'runtime'));
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -30,9 +32,10 @@ const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? 
 /** Finds the file for a URL path, and refuses anything outside the site's folders. */
 function locate(urlPath) {
   const path = decodeURIComponent(urlPath.slice(BASE.length));
-  const [folder, rest] = path.startsWith(RUNTIME)
-    ? [join(web, 'runtime'), path.slice(RUNTIME.length)]
-    : [join(web, 'dist'), path];
+  const [folder, rest] =
+    separateRuntime && path.startsWith(RUNTIME)
+      ? [join(web, 'runtime'), path.slice(RUNTIME.length)]
+      : [join(web, 'dist'), path];
   const file = normalize(join(folder, rest.endsWith('/') || rest === '' ? `${rest}index.html` : rest));
   return file.startsWith(folder + sep) && isFile(file) ? file : null;
 }

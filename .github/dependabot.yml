@@ -6,6 +6,10 @@ updates:
     cooldown: { default-days: 7 } # skips releases that may still be withdrawn
     groups:
       npm: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      # astro check does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly }

@@ -164,7 +164,7 @@ test.describe('one running app', () => {
   });
 
   for (const theme of ['light', 'dark']) {
-    test(`the app is accessible in the ${theme} theme`, async () => {
+    test(`the app is accessible and fits a phone in the ${theme} theme`, async () => {
       if (theme === 'dark') await page.getByRole('button', { name: 'Dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const background = theme === 'dark' ? 'rgb(11, 27, 43)' : 'rgb(251, 251, 248)';
@@ -172,18 +172,17 @@ test.describe('one running app', () => {
       const { violations } = await new AxeBuilder({ page }).analyze();
       const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(serious.map((v) => `${v.id}: ${v.nodes.map((node) => node.html.slice(0, 200)).join(' | ')}`)).toEqual([]);
+
+      const size = page.viewportSize();
+      await page.screenshot({ path: test.info().outputPath(`${theme}-desktop.png`) });
+      await page.setViewportSize({ width: 375, height: 812 });
+      await expect(page.getByTestId('stExpandSidebarButton')).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: test.info().outputPath(`${theme}-phone.png`) });
+      if (size) await page.setViewportSize(size);
     });
   }
-
-  test('the app fits a phone screen', async () => {
-    const size = page.viewportSize();
-    await page.setViewportSize({ width: 375, height: 812 });
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-    await expect(page.getByTestId('stExpandSidebarButton')).toBeVisible();
-    if (size) await page.setViewportSize(size);
-  });
 
   test('"Delete all my data" removes all of our storage and nothing else', { tag: '@security' }, async () => {
     const before = await storageNames(page);

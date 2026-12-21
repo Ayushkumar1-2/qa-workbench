@@ -21,11 +21,12 @@ for (const { path, title } of pages) {
   );
 
   for (const theme of ['light', 'dark'] as const) {
-    test(`/${path} is accessible and fits every width in the ${theme} theme`, async ({ page }) => {
+    test(`/${path} is accessible and fits every width in the ${theme} theme`, async ({ page }, testInfo) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(path);
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
+        await page.screenshot({ path: testInfo.outputPath(`${theme}-${width}.png`), fullPage: true });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         expect(overflow, `overflow at ${width}px`).toBeLessThanOrEqual(0);
         const { violations } = await new AxeBuilder({ page }).analyze();

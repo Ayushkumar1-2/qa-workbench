@@ -63,6 +63,9 @@ h1 {
 .section h2 {
   margin-bottom: var(--s4);
 }
+.section > p {
+  margin-bottom: var(--s3);
+}
 .tools,
 .steps {
   padding: 0;
