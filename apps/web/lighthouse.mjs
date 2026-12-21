@@ -11,6 +11,7 @@ const site = `http://127.0.0.1:${PORT}/qa-workbench/`;
 const all = { performance: 0.95, accessibility: 0.95, 'best-practices': 0.95, seo: 0.95 };
 const targets = [
   { path: '', thresholds: all },
+  { path: 'rageval/', thresholds: all },
   { path: 'privacy/', thresholds: all },
   // The Python app downloads a whole runtime, so its performance score is not meaningful.
   { path: 'app/', thresholds: { accessibility: 0.95, 'best-practices': 0.95 } },

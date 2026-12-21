@@ -19,11 +19,21 @@ const step = find('loading-step');
 const base = new URL('.', location.href);
 const runtime = new URL('runtime/', base).href;
 
-const sources = import.meta.glob<string>('../../app/**/*.py', { query: '?raw', import: 'default', eager: true });
+const pages = import.meta.glob<string>(['../../app/**/*.py', '!**/tests/**'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+// The command line parts stay out. They are the only ones that use the network or an API key.
+const rageval = import.meta.glob<string>(
+  ['../../../../packages/rageval/src/**/*.{py,yaml,html,css}', '!**/{cli,collect,judge}.py'],
+  { query: '?raw', import: 'default', eager: true },
+);
 const files = Object.fromEntries(
-  Object.entries(sources)
-    .filter(([path]) => !path.includes('/tests/'))
-    .map(([path, source]) => [path.replace('../../app/', ''), source]),
+  Object.entries({ ...pages, ...rageval }).map(([path, source]) => [
+    path.replace(/^.*?\/(?:app|packages\/\w+\/src)\//, ''),
+    source,
+  ]),
 );
 
 const isDark = () => document.documentElement.dataset['theme'] === 'dark';
@@ -168,4 +178,24 @@ async function start(): Promise<void> {
   app._kernel.addEventListener('loadError', (event) => fail((event as CustomEvent<unknown>).detail));
 }
 
+/** Opens the list of shortcuts with "?", unless the visitor is typing. */
+function listenForHelp(): void {
+  const help = find<HTMLDialogElement>('shortcuts');
+  addEventListener('keydown', (event) => {
+    const typing = event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]');
+    if (event.key === '?' && !typing && !help.open) help.showModal();
+  });
+}
+
+/** On a phone the menu covers the page, and Streamlit leaves it open after a choice. */
+function closeMenuAfterChoice(): void {
+  root.addEventListener('click', (event) => {
+    const chosen = event.target instanceof Element && event.target.closest('[data-testid="stSidebarNav"] a');
+    if (!chosen || !matchMedia('(max-width: 768px)').matches) return;
+    root.querySelector<HTMLElement>('[data-testid="stSidebarCollapseButton"] button')?.click();
+  });
+}
+
+listenForHelp();
+closeMenuAfterChoice();
 start().catch(fail);

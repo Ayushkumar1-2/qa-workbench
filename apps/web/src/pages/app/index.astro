@@ -2,6 +2,15 @@
 import Base from '../../layouts/Base.astro';
 import { href } from '../../data/site';
 import '../../styles/app.css';
+
+const shortcuts = [
+  ['?', 'Show this list'],
+  ['Alt+E', 'Open the example data'],
+  ['Ctrl+Enter', 'Check the answers, or save the case'],
+  ['Alt+S', 'Save in this browser'],
+  ['Alt+N', 'Check other answers'],
+  ['Alt+O', 'Open a dataset'],
+];
 ---
 
 <Base
@@ -58,6 +67,21 @@ import '../../styles/app.css';
       </div>
     </div>
   </div>
+  <dialog class="shortcuts" id="shortcuts" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <dl>
+      {shortcuts.map(([keys, action]) => (
+        <div>
+          <dt>{keys}</dt>
+          <dd>{action}</dd>
+        </div>
+      ))}
+    </dl>
+    <p>On a Mac, use Option for Alt and Command for Ctrl.</p>
+    <form method="dialog">
+      <button class="btn primary">Close</button>
+    </form>
+  </dialog>
   <Fragment slot="footer" />
 </Base>
 <script>

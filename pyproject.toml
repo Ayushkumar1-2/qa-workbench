@@ -17,9 +17,16 @@ ignore = ["PLR2004"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
+mypy_path = ["apps/web/app", "packages/rageval/src", "packages/rageval/tests"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+# Streamlit is part of the browser runtime and is not installed for the checks.
+module = "streamlit"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config --import-mode=importlib"
-pythonpath = ["scripts", "apps/web/app", "packages/rageval/tests"]
+pythonpath = ["scripts", "apps/web/app", "packages/rageval/src", "packages/rageval/tests"]
 timeout = 30
 markers = ["security: covers a threat in docs/threat-models"]

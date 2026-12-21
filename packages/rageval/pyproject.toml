@@ -22,7 +22,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-judge = ["anthropic>=0.80"]
+judge = ["anthropic>=2"]
 
 [project.scripts]
 rageval = "rageval.cli:main"

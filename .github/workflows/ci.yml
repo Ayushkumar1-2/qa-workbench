@@ -29,6 +29,7 @@ jobs:
     outputs:
       # Only pull requests skip modules. Every other run checks everything.
       web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.web == 'true' }}
+      rageval: ${{ github.event_name != 'pull_request' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.rageval == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,7 +49,11 @@ jobs:
               - '*.config.*'
             web:
               - 'apps/web/**'
+              - 'packages/*/src/**' # the browser app contains the tools
               - 'PRIVACY.md'
+            rageval:
+              - 'packages/rageval/**'
+              - 'actions/rageval/**'
 
   # The security jobs always run, whatever changed.
   secrets-and-confidentiality:
@@ -86,6 +91,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: pip install --require-hashes -r requirements-dev.txt
       - run: pip-audit --require-hashes -r requirements-dev.txt
+      - run: pip-audit --require-hashes -r actions/rageval/requirements.txt
       - run: node scripts/audit-runtime.mjs
 
   # Always runs too: these checks cover every file, including the ones that belong to no module.
@@ -162,8 +168,95 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install --require-hashes -r requirements-dev.txt
-      - run: mypy scripts/confidentiality_scan.py apps/web/app/workbench
+      - run: mypy scripts/confidentiality_scan.py apps/web/app/workbench apps/web/app/tests
       - run: pytest apps/web/app scripts --cov=workbench --cov=confidentiality_scan --cov-report=term --cov-fail-under=90
+
+  rageval:
+    needs: changes
+    if: needs.changes.outputs.rageval == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - run: mypy packages/rageval
+      - run: pytest packages/rageval --cov=rageval --cov-report=term --cov-fail-under=90
+      - run: python -m build --no-isolation --outdir dist packages/rageval
+      - name: Install the finished package and use it
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install --quiet dist/*.whl
+          "$RUNNER_TEMP/clean/bin/rageval" demo "$RUNNER_TEMP/demo"
+
+  # Uses the Action like another repository would. Each result must be the expected one, also when it is a failure.
+  rageval-action:
+    needs: changes
+    if: needs.changes.outputs.rageval == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      DEMO: packages/rageval/examples/northwind
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/rageval
+        id: good
+        with:
+          dataset: ${{ env.DEMO }}/golden.yaml
+          answers: ${{ env.DEMO }}/toy-guarded.answers.json
+          artifact-name: rageval-good-${{ matrix.os }}
+      - uses: ./actions/rageval
+        id: gate
+        continue-on-error: true
+        with:
+          dataset: ${{ env.DEMO }}/golden.yaml
+          answers: ${{ env.DEMO }}/toy-baseline.answers.json
+          artifact-name: rageval-gate-${{ matrix.os }}
+      - uses: ./actions/rageval
+        id: regression
+        continue-on-error: true
+        with:
+          dataset: ${{ env.DEMO }}/golden.yaml
+          answers: ${{ env.DEMO }}/toy-baseline.answers.json
+          baseline: ${{ steps.good.outputs.results }}
+          name: $(touch pwned) `touch pwned`
+          min-overall: 0
+          min-critical: 0
+          fail-on-regression: true
+          artifact-name: rageval-regression-${{ matrix.os }}
+      - uses: ./actions/rageval
+        id: missing
+        continue-on-error: true
+        with:
+          dataset: ${{ env.DEMO }}/golden.yaml
+          answers: --html=pwned
+          artifact-name: rageval-missing-${{ matrix.os }}
+      - name: Compare the results with the expected ones
+        shell: bash
+        env:
+          GOOD: ${{ steps.good.outputs.results }}
+          GATE: ${{ steps.gate.outcome }} ${{ steps.gate.outputs.report != '' }}
+          REGRESSION: ${{ steps.regression.outcome }} ${{ steps.regression.outputs.report != '' }}
+          MISSING: ${{ steps.missing.outcome }} ${{ steps.missing.outputs.report != '' }}
+        run: |
+          set -x
+          test -s "$GOOD"
+          test "$GATE" = "failure true"
+          test "$REGRESSION" = "failure true"
+          test "$MISSING" = "failure false"
+          test ! -e pwned
 
   build:
     needs: changes
@@ -187,6 +280,7 @@ jobs:
       - run: npm run test:unit
       - run: npm run runtime
       - run: npx playwright install --with-deps --only-shell chromium
+        timeout-minutes: 8
       - run: npm run og
       - run: npm run build
       - name: Put the Python runtime into the site
@@ -223,6 +317,7 @@ jobs:
           path: apps/web/dist
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+        timeout-minutes: 8
       - run: npm run test:e2e -- --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -252,6 +347,7 @@ jobs:
           path: apps/web/dist
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+        timeout-minutes: 8
       - run: npm run links
       - run: npm run lighthouse
 
@@ -265,6 +361,8 @@ jobs:
         semgrep,
         codeql,
         python,
+        rageval,
+        rageval-action,
         build,
         e2e,
         links-and-lighthouse,
@@ -311,6 +409,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
+        timeout-minutes: 8
       - run: npm run test:e2e
         env:
           BASE_URL: ${{ needs.deploy.outputs.url }}

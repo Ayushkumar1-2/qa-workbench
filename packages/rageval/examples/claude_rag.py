@@ -1,7 +1,7 @@
 """A small assistant that answers the demo questions with Claude, so that rageval can evaluate a real model.
 
 It searches the fictional Northwind Travel help centre and lets Claude answer from the passages it finds. This calls the
-Claude API with your own account and costs a few cents.
+Claude API with your own account, which costs money.
 
     pip install "anthropic>=2"
     ant auth login   # or set ANTHROPIC_API_KEY

@@ -9,13 +9,15 @@ export const AUTHOR = {
 export const href = (path: string): string => import.meta.env.BASE_URL + path;
 
 /** Every page that search engines may list. The sitemap is made from it. */
-export const pages = ['', 'app/', 'privacy/'];
+export const pages = ['', 'app/', 'rageval/', 'privacy/'];
 
 export interface Module {
   name: string;
   area: string;
   summary: string;
   checks: [string, string, string, string];
+  /** Its page on this site, once it is released. */
+  page?: string;
   /** The released version, or null while the module is still being built. */
   version: string | null;
 }
@@ -27,7 +29,8 @@ export const modules: Module[] = [
     summary:
       'Grade an AI assistant the way you test software: golden cases, explicit checks, severity and a release gate.',
     checks: ['sources', 'grounding', 'refusals', 'PII leaks'],
-    version: null,
+    page: 'rageval/',
+    version: 'v0.1.0',
   },
   {
     name: 'relcert',

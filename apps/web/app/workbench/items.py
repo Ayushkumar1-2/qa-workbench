@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal, get_args
+
+from rageval.inputs import read_json
 
 FORMAT = "qa-workbench-export"
 VERSION = 1
@@ -15,10 +16,6 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_ITEMS = 500
 MAX_NAME_LENGTH = 200
 MAX_ID_LENGTH = 100
-MAX_DEPTH = 100
-
-# Whole strings are matched first, so brackets inside them do not count.
-_STRING_OR_BRACKET = re.compile(r'"(?:[^"\\]|\\.)*+|[\[\]{}]', re.DOTALL)
 
 Tool = Literal["rageval", "relcert"]
 TOOLS: tuple[Tool, ...] = get_args(Tool)
@@ -41,20 +38,6 @@ class SavedItem:
     @property
     def size(self) -> int:
         return len(self.data.encode())
-
-
-def _read_json(text: str) -> Any:
-    """Parses JSON, or raises ValueError. Deep nesting is refused first, because it crashes Python in the browser."""
-    depth = 0
-    for token in _STRING_OR_BRACKET.finditer(text):
-        first = text[token.start()]
-        if first in "[{":
-            depth += 1
-            if depth > MAX_DEPTH:
-                raise ValueError("nested too deeply")
-        elif first in "]}":
-            depth -= 1
-    return json.loads(text)
 
 
 def _text(raw: dict[str, Any], field: str, limit: int, where: str) -> str:
@@ -85,7 +68,7 @@ def parse_item(raw: object, where: str) -> SavedItem:
         raise ItemsError(f"{where} has a date that cannot be read.") from None
     data = _text(raw, "data", MAX_FILE_BYTES, where)
     try:
-        _read_json(data)
+        read_json(data)
     except ValueError:
         raise ItemsError(f"{where} has content that is not valid JSON.") from None
     return SavedItem(
@@ -102,7 +85,7 @@ def parse_export(content: bytes) -> list[SavedItem]:
     if len(content) > MAX_FILE_BYTES:
         raise ItemsError("The file is larger than 10 MB.")
     try:
-        document = _read_json(content.decode("utf-8-sig"))
+        document = read_json(content.decode("utf-8-sig"))
     except ValueError:
         raise ItemsError("The file is not valid JSON.") from None
     if not isinstance(document, dict) or document.get("format") != FORMAT:

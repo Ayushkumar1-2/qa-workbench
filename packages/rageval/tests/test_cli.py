@@ -107,6 +107,12 @@ def test_demo(folder: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["compare", "demo/toy-baseline.results.json", "demo/toy-guarded.results.json"]) == 0
 
 
+def test_the_example_files_are_the_ones_that_the_demo_writes(folder: Path) -> None:
+    main(["demo", "demo"])
+    for example in (Path(__file__).parent.parent / "examples/northwind").iterdir():
+        assert example.read_text("utf-8") == (folder / "demo" / example.name).read_text("utf-8")
+
+
 def test_collect_and_judge(server: Server, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     server.reply_json({"answer": "yes"})
     (folder / "endpoint.yaml").write_text(f"url: {server.url}\n", "utf-8")

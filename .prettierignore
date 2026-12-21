@@ -7,3 +7,6 @@ package-lock.json
 **/playwright-report/
 **/test-results/
 *.md
+**/report/report.html
+packages/*/examples/
+apps/web/src/data/rageval-demo.json

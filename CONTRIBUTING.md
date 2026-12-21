@@ -12,7 +12,7 @@ npm ci
 npx playwright install chromium firefox webkit
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt -e packages/rageval
 git config core.hooksPath .githooks
 npm run runtime
 ```
@@ -25,15 +25,17 @@ gitleaks needs to be installed.
 ```bash
 npm run check                    # lint, format, types
 npm run test:unit
-pytest apps/web/app scripts
+mypy packages/rageval apps/web/app/workbench apps/web/app/tests
+pytest apps/web/app packages scripts
 npm run og && npm run build
 npm run test:e2e                 # add -- --project=chromium for one browser
 npm run links
 npm run lighthouse
 ```
 
-Python tools are pinned with their hashes. To change one, edit `requirements-dev.in` or `requirements-semgrep.in`, then run
-the `uv` command at the top of the matching `.txt` file.
+Python tools are pinned with their hashes. To change one, edit the `.in` file, then run the `uv` command at the top of the
+matching `.txt` file. After a change to rageval, run `python scripts/rageval_demo_data.py`, which updates the numbers on the
+website.
 
 ## Rules
 

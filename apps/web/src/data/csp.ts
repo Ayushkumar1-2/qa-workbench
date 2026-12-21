@@ -1,9 +1,13 @@
+/** One rule for buttons and boxes that react to touch. Only pages with a form bring it in. */
+export const FORM_STYLE_HASH = "'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o='";
+
 /** Styles that stlite injects and that never change. Each hash is proven necessary by tests/csp.spec.ts. */
 export const STLITE_STYLE_HASHES = [
   // An empty <style>, which Streamlit then fills through the CSSOM.
   "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='",
   // The fixed stylesheet of stlite's notifications.
   "'sha256-Xo8/tnRnpUxMw05nUf764oT49W2GEbQN9LaX8Wqxuwg='",
+  FORM_STYLE_HASH,
 ];
 
 type Policy = Record<string, string[]>;

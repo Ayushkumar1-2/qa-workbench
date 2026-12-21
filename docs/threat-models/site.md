@@ -24,7 +24,7 @@ Static pages have no exceptions. The page that runs Python needs these:
 | --- | --- | --- |
 | `'wasm-unsafe-eval'` | Python is a WebAssembly module | It allows WebAssembly only, not JavaScript `eval` |
 | `worker-src blob:` | A worker started from a `blob:` URL inherits this page's policy. A worker started from a file would not, and Python could then contact any site | Only scripts from this site can create the URL |
-| Two style hashes | Fixed styles from stlite: an empty element and its notifications | A hash allows one exact text and nothing else |
+| Three style hashes | Fixed styles from stlite: an empty element, its notifications, and one touch rule for forms | A hash allows one exact text and nothing else |
 
 ## Threats
 

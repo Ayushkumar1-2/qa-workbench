@@ -59,13 +59,10 @@ const steps = [
 
   <section class="wrap section" id="tools" aria-labelledby="tools-title">
     <h2 id="tools-title">Pick the job</h2>
-    {modules.every((m) => !m.version) && (
-      <p>All four are still being built. The browser app below shows the foundation they will run on.</p>
-    )}
     <ul class="tools">
       {modules.map((m) => (
         <li>
-          <h3 class="mono">{m.name}</h3>
+          <h3 class="mono">{m.page ? <a href={href(m.page)}>{m.name}</a> : m.name}</h3>
           <p>{m.summary}</p>
           {m.version ? <span class="pill pass">{m.version}</span> : <span class="pill">In development</span>}
         </li>
