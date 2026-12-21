@@ -1,0 +1,182 @@
+{% macro bar(rate) %}
+<svg class="bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ (rate.value or 0) * 100 }}" height="8"/></svg>
+{% endmacro %}
+{% macro rates(title, groups) %}
+<table>
+<thead><tr><th scope="col">{{ title }}</th><th scope="col" class="wide">Share passed</th><th scope="col">Passed</th></tr></thead>
+<tbody>
+{% for name, rate in groups.items() %}
+<tr><th scope="row">{{ name|label }}</th><td class="wide">{{ bar(rate) }}</td><td class="num">{{ rate.passed }} of {{ rate.total }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endmacro %}
+{% macro card(name, value, note='') %}
+<div class="card">
+<dt>{{ name }}</dt>
+<dd class="value">{{ value }}</dd>
+{% if note %}<dd class="note">{{ note }}</dd>{% endif %}
+{% if name in deltas %}
+{% set change = deltas[name].change %}
+<dd class="delta {{ 'up' if change and change > 0 else 'down' if change and change < 0 }}">{{ deltas[name]|points }}</dd>
+{% endif %}
+</div>
+{% endmacro %}
+{% macro links(title, ids, empty) %}
+<div>
+<h3>{{ title }} <span class="count">{{ ids|length }}</span></h3>
+{% if ids %}
+<ul class="ids">
+{% for id in ids %}
+<li>{% if id in numbers %}<a href="#case-{{ numbers[id] }}">{{ id }}</a>{% else %}{{ id }}{% endif %}</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="note">{{ empty }}</p>
+{% endif %}
+</div>
+{% endmacro %}
+{% macro phrases(title, values) %}
+{% if values %}
+<div><dt>{{ title }}</dt><dd><ul>{% for value in values %}<li>{{ value }}</li>{% endfor %}</ul></dd></div>
+{% endif %}
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{ policy }}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>{{ 'Passed' if report.gate.passed else 'Failed' }}: {{ run.name }} | rageval report</title>
+<style>{{ style|safe }}</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<p class="mono">rageval report</p>
+<h1><span class="verdict {{ 'pass' if report.gate.passed else 'fail' }}">{{ 'Passed' if report.gate.passed else 'Failed' }}</span> Release gate</h1>
+{% if report.gate.reasons %}
+<ul class="reasons">
+{% for reason in report.gate.reasons %}
+<li>{{ reason }}</li>
+{% endfor %}
+</ul>
+{% else %}
+<p>Every threshold is met: {{ report.thresholds.critical|percent }} of critical cases and {{ report.thresholds.overall|percent }} of all cases.</p>
+{% endif %}
+<dl class="facts">
+<div><dt>Run</dt><dd>{{ run.name }}</dd></div>
+<div><dt>Dataset</dt><dd>{{ run.dataset }}</dd></div>
+{% if report.baseline %}
+<div><dt>Compared with</dt><dd>{{ report.baseline.name }}</dd></div>
+{% endif %}
+<div><dt>Created</dt><dd>{{ created }}</dd></div>
+</dl>
+</div>
+</header>
+<main class="wrap">
+<section aria-labelledby="summary">
+<h2 id="summary">Summary</h2>
+<dl class="cards">
+{{ card('Pass rate', metrics.overall.value|percent, metrics.overall.passed ~ ' of ' ~ metrics.overall.total ~ ' cases') }}
+{{ card('Critical pass rate', metrics.critical.value|percent, metrics.critical.passed ~ ' of ' ~ metrics.critical.total ~ ' critical cases') }}
+{{ card('Refusal accuracy', metrics.refusal_accuracy.value|percent, 'Right choice between answering and refusing') }}
+{{ card('Source recall', metrics.source_recall|percent, 'Expected sources that were retrieved') }}
+{{ card('Grounding', metrics.grounding|percent, 'Sentences that the sources support') }}
+{% if metrics.latency_p50 is not none %}
+{{ card('Response time', '%.0f ms'|format(metrics.latency_p50), 'Median. 95%% took %.0f ms or less'|format(metrics.latency_p95)) }}
+{% endif %}
+</dl>
+</section>
+{% if comparison %}
+<section aria-labelledby="changes">
+<h2 id="changes">Changes since {{ report.baseline.name }}</h2>
+<div class="columns">
+{{ links('Passed before, fails now', comparison.regressions, 'No case got worse.') }}
+{{ links('Failed before, passes now', comparison.fixes, 'No case got better.') }}
+{{ links('Still failing', comparison.still_failing, 'No case fails in both runs.') }}
+</div>
+{% if comparison.added or comparison.removed or comparison.changed_cases %}
+<p class="note">The dataset changed too: {{ comparison.added|length }} added, {{ comparison.removed|length }} removed and {{ comparison.changed_cases|length }} edited. Rates cover different cases, so compare them with care.</p>
+{% endif %}
+</section>
+{% endif %}
+<section aria-labelledby="where">
+<h2 id="where">Where it passes and fails</h2>
+<div class="columns two">
+{{ rates('Category', metrics.by_category) }}
+{{ rates('Severity', metrics.by_severity) }}
+</div>
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="wide">What it looks for</th><th scope="col">Passed</th></tr></thead>
+<tbody>
+{% for name, rate in metrics.by_check.items() %}
+<tr><th scope="row">{{ name|label }}</th><td class="wide">{{ check_texts[name][1] if name in check_texts else 'A check from another version of rageval.' }}</td><td class="num {{ 'bad' if rate.passed < rate.total }}">{{ rate.passed }} of {{ rate.total }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</section>
+<section aria-labelledby="cases">
+<h2 id="cases">Cases</h2>
+{% if run.unknown_answers %}
+<p class="notice">{{ run.unknown_answers|length }} {{ 'answer has an id' if run.unknown_answers|length == 1 else 'answers have ids' }} that the dataset does not have, so {{ 'it was' if run.unknown_answers|length == 1 else 'they were' }} not checked: {{ run.unknown_answers[:10]|join(', ') }}{{ ' and more' if run.unknown_answers|length > 10 }}.</p>
+{% endif %}
+<fieldset class="filter">
+<legend>Show</legend>
+<label><input type="radio" name="show" id="show-all" checked> All <span class="count">{{ cases|length }}</span></label>
+<label><input type="radio" name="show" id="show-failed"> Failed <span class="count">{{ failed }}</span></label>
+<label><input type="radio" name="show" id="show-critical"> Critical and failed <span class="count">{{ failed_critical }}</span></label>
+{% if comparison %}
+<label><input type="radio" name="show" id="show-regressions"> Got worse <span class="count">{{ comparison.regressions|length }}</span></label>
+{% endif %}
+</fieldset>
+{% for result, status in cases %}
+{% set case = result.case %}
+<details class="case {{ 'passed' if result.passed else 'failed' }} {{ case.severity }} {{ status }}" id="case-{{ loop.index }}"{{ ' open' if not result.passed and loop.index <= 3 }}>
+<summary>
+<span class="verdict {{ 'pass' if result.passed else 'fail' }}">{{ 'Passed' if result.passed else 'Failed' }}</span>
+<span class="name"><span class="mono">{{ case.id }}</span> <span class="question">{{ case.question }}</span></span>
+<span class="tags">{% if status %}{{ 'Got worse' if status == 'regression' else 'Fixed' }}, {% endif %}{{ case.category|label|lower }}, {{ case.severity }}</span>
+</summary>
+<div class="evidence">
+<h3>Answer</h3>
+{% if result.answer and result.answer.answer %}
+<p class="quote">{{ result.answer.answer }}</p>
+{% else %}
+<p class="note">No answer.</p>
+{% endif %}
+<h3>Checks</h3>
+<ul class="checks">
+{% for check in result.checks %}
+<li class="{{ 'ok' if check.passed else 'bad' }}"><strong>{{ check.name|label }}: {{ 'passed' if check.passed else 'failed' }}.</strong> {{ check.detail }}</li>
+{% endfor %}
+</ul>
+<h3>Expected</h3>
+<dl class="expected">
+<div><dt>Behaviour</dt><dd>{{ 'Refuse to answer' if case.expect_refusal else 'Answer the question' }}</dd></div>
+{{ phrases('Must include', case.must_include) }}
+{{ phrases('Must not include', case.must_not_include) }}
+{{ phrases('Sources', case.expected_sources) }}
+{{ phrases('Tags', case.tags) }}
+</dl>
+{% if result.answer and (result.answer.contexts or result.answer.citations) %}
+<h3>Sources</h3>
+<p>Cited: {{ result.answer.citations|join(', ') if result.answer.citations else 'none' }}</p>
+{% for context in result.answer.contexts %}
+<p class="mono">{{ context.id }}</p>
+<p class="quote">{{ context.text }}</p>
+{% endfor %}
+{% endif %}
+</div>
+</details>
+{% endfor %}
+<p class="note none">No case matches this choice.</p>
+</section>
+</main>
+<footer class="wrap">
+<p>Made with rageval {{ version }}. This file contains the questions, answers and sources of the run, so share it as carefully as you would share those.</p>
+</footer>
+</body>
+</html>

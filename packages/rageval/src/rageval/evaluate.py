@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
+from typing import Any
 
 from rageval.answers import Answer, build_answers
 from rageval.checks import CheckResult, run_checks
@@ -37,25 +38,41 @@ class Run:
     unknown_answers: tuple[str, ...] = ()
 
 
-def evaluate(dataset: Dataset, answers: Sequence[Answer], name: str = "Run") -> Run:
-    """Checks every case. A case without an answer fails, so a crashed assistant cannot pass by staying silent."""
+ExtraCheck = Callable[[Case, Answer], CheckResult]
+
+
+def evaluate(dataset: Dataset, answers: Sequence[Answer], name: str = "Run", extra: ExtraCheck | None = None) -> Run:
+    """Checks every case. A case without an answer fails, so a crashed assistant cannot pass by staying silent.
+
+    `extra` adds one more check to every case that has an answer. It can only make a case fail, never pass.
+    """
     by_id = {answer.id: answer for answer in answers}
     results = []
     for case in dataset.cases:
         answer = by_id.pop(case.id, None)
-        missing = (CheckResult("answered", False, 0.0, "The answers file has no answer for this case."),)
-        results.append(CaseResult(case, answer, run_checks(case, answer) if answer else missing))
+        checks: tuple[CheckResult, ...]
+        if answer is None:
+            checks = (CheckResult("answered", False, 0.0, "The answers file has no answer for this case."),)
+        else:
+            checks = run_checks(case, answer)
+            if extra and answer.answer:
+                checks += (extra(case, answer),)
+        results.append(CaseResult(case, answer, checks))
     return Run(name, dataset.name, tuple(results), tuple(by_id))
 
 
-def run_to_json(run: Run) -> str:
-    """Writes the results file, which can serve as the baseline of a later comparison."""
+def run_to_json(run: Run, summary: Mapping[str, Any] | None = None) -> str:
+    """Writes the results file, which can serve as the baseline of a later comparison.
+
+    The summary is for other programs. Reading the file ignores it and works the numbers out again.
+    """
     document = {
         "format": FORMAT,
         "version": VERSION,
         "name": run.name,
         "dataset": run.dataset,
         "unknown_answers": run.unknown_answers,
+        "summary": summary or {},
         "results": [
             {
                 "case": case_to_dict(result.case),
