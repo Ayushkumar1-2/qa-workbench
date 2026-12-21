@@ -8,6 +8,9 @@ export const AUTHOR = {
 /** Turns a path inside the site into a URL path that includes the Pages base. */
 export const href = (path: string): string => import.meta.env.BASE_URL + path;
 
+/** Every page that search engines may list. The sitemap is made from it. */
+export const pages = ['', 'app/', 'privacy/'];
+
 export interface Module {
   name: string;
   area: string;

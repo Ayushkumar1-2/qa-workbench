@@ -50,6 +50,21 @@ test('internal links and assets all exist', async ({ page, request }) => {
   }
 });
 
+test('the sitemap lists every page, and each page has its own sharing image', async ({ page, request }) => {
+  const sitemap = await (await request.get('sitemap.xml')).text();
+  const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1] ?? '').pathname);
+  expect(listed).toEqual(['', 'app/', 'privacy/'].map((path) => `/qa-workbench/${path}`));
+  const images = new Set<string | null>();
+  for (const path of listed) {
+    await page.goto(path);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${path}$`));
+    const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect((await request.get(new URL(image ?? '').pathname)).status(), `${image}`).toBe(200);
+    images.add(image);
+  }
+  expect(images.size).toBe(listed.length);
+});
+
 test('an unknown address shows the 404 page', async ({ page }) => {
   const response = await page.goto('no/such/page/');
   expect(response?.status()).toBe(404);

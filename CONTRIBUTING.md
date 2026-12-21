@@ -32,6 +32,9 @@ npm run links
 npm run lighthouse
 ```
 
+Python tools are pinned with their hashes. To change one, edit `requirements-dev.in` or `requirements-semgrep.in`, then run
+the `uv` command at the top of the matching `.txt` file.
+
 ## Rules
 
 - Use only fictional data: `example.com` addresses and `DEMO-123` ticket numbers. The scan rejects anything that looks
