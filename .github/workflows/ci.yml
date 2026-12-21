@@ -251,6 +251,7 @@ jobs:
           name: site
           path: apps/web/dist
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run links
       - run: npm run lighthouse
 
