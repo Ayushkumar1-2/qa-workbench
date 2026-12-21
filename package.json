@@ -19,7 +19,7 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck -w apps/web",
     "test:unit": "node --test \"scripts/**/*.test.mjs\"",
-    "test:e2e": "npm run test:e2e -w apps/web",
+    "test:e2e": "npm run test:e2e -w apps/web --",
     "scan": "python scripts/confidentiality_scan.py",
     "og": "npm run og -w design-system -- ../apps/web/public/og",
     "links": "npm run links -w apps/web",
