@@ -22,8 +22,18 @@ async function save(page: Page, button: string): Promise<{ name: string; text: s
   return { name: download.suggestedFilename(), text: await readFile(await download.path(), 'utf8') };
 }
 
-const metric = (page: Page, name: string): Locator =>
-  page.getByTestId('stMetric').filter({ has: page.getByText(name, { exact: true }) });
+/** Streamlit keeps the old cards on the page for a moment while it draws new ones, so wait for one set. */
+async function metric(page: Page, name: string): Promise<Locator> {
+  await expect(page.getByTestId('stMetric')).toHaveCount(5);
+  return page.getByTestId('stMetric').filter({ has: page.getByText(name, { exact: true }) });
+}
+
+/** A select box has its own button named “Open”, so look only at Streamlit's buttons. */
+const button = (scope: Page | Locator, name: string): Locator =>
+  scope.locator('[data-testid^="stBaseButton"]').filter({ hasText: new RegExp(`^${name}$`) });
+
+/** A help icon is labelled “Help for …”, so match the text box by its exact name. */
+const field = (page: Page, name: string): Locator => page.getByRole('textbox', { name, exact: true });
 
 async function expectAccessible(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -66,8 +76,8 @@ test.describe('from the example to a saved comparison', () => {
   });
 
   test('the weak example fails the gate for the right reasons', async () => {
-    await expect(metric(page, 'Pass rate')).toContainText('76%');
-    await expect(metric(page, 'Critical pass rate')).toContainText('37.5%');
+    await expect(await metric(page, 'Pass rate')).toContainText('76%');
+    await expect(await metric(page, 'Critical pass rate')).toContainText('37.5%');
     await expect(page.getByText('Critical cases: 37.5% (3 of 8), but at least 100% is required.')).toBeVisible();
     await expect(page.getByText('Answered a question that it should refuse.').first()).toBeVisible();
   });
@@ -86,8 +96,8 @@ test.describe('from the example to a saved comparison', () => {
     await expect(page.getByText('1 item saved in this browser')).toBeVisible();
     await page.getByRole('button', { name: 'Compare with the guarded assistant' }).click();
     await expect(page.getByText('Release gate passed.')).toBeVisible();
-    await expect(metric(page, 'Pass rate')).toContainText('+24 points');
-    await expect(metric(page, 'Grounding')).toContainText('No change');
+    await expect(await metric(page, 'Pass rate')).toContainText('+24 points');
+    await expect(await metric(page, 'Grounding')).toContainText('No change');
     await page.getByRole('button', { name: 'Save in this browser' }).click();
     await expect(page.getByText('2 items saved in this browser')).toBeVisible();
 
@@ -96,7 +106,7 @@ test.describe('from the example to a saved comparison', () => {
     await expect(page.getByRole('heading', { name: 'Got better: 6' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Got worse: 0' })).toBeVisible();
     await openPage(page, 'Evaluate answers', 'Evaluate AI answers');
-    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await button(page, 'Open').click();
     await expect(page.getByText('toy-guarded, checked against Northwind Travel help centre')).toBeVisible();
     await watch.expectClean();
   });
@@ -213,15 +223,15 @@ test.describe('own files', () => {
 
   test('a dataset can be written, saved, downloaded and used', { tag: '@smoke' }, async () => {
     await openPage(page, 'Build a dataset');
-    await page.getByLabel('Id').fill('refund-time');
-    await page.getByLabel('Question').fill('How long does a refund take?');
-    await page.getByLabel('The answer must include').fill('5 days|five days');
+    await field(page, 'Id').fill('refund-time');
+    await field(page, 'Question').fill('How long does a refund take?');
+    await field(page, 'The answer must include').fill('5 days|five days');
     await page.getByRole('button', { name: 'Add case' }).click();
     await expect(page.getByText('Added the case.')).toBeVisible();
     await expect(page.getByText('1 case, 0 of them critical.')).toBeVisible();
 
-    await page.getByLabel('Id').fill('refund-time');
-    await page.getByLabel('Question').fill('The same id again?');
+    await field(page, 'Id').fill('refund-time');
+    await field(page, 'Question').fill('The same id again?');
     await page.getByRole('button', { name: 'Add case' }).click();
     await expect(page.getByText('Another case already has the id “refund-time”.')).toBeVisible();
 
@@ -232,8 +242,8 @@ test.describe('own files', () => {
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByText('1 case, 0 of them critical.')).toBeVisible();
 
-    await page.getByLabel('Dataset name').fill('Refund questions');
-    await page.getByLabel('Dataset name').press('Enter');
+    await field(page, 'Dataset name').fill('Refund questions');
+    await field(page, 'Dataset name').press('Enter');
     await page.getByRole('button', { name: 'Save in this browser' }).click();
     await expect(page.getByText('Saved the dataset in this browser.')).toBeVisible();
     const dataset = await save(page, 'Download YAML');
@@ -253,8 +263,8 @@ test.describe('own files', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('combobox').click();
     await page.getByRole('option', { name: /Refund questions/ }).click();
-    await dialog.getByRole('button', { name: 'Open', exact: true }).click();
-    await expect(page.getByLabel('Dataset name')).toHaveValue('Refund questions');
+    await button(dialog, 'Open').click();
+    await expect(field(page, 'Dataset name')).toHaveValue('Refund questions');
     await watch.expectClean();
   });
 });

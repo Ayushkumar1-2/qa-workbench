@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org). One version covers the whole repository, with a section per module.
 
-## 0.1.0 (2026-12-21)
+## 0.1.0 (2026-12-22)
 
 ### rageval
 

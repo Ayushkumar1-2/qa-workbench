@@ -10,7 +10,7 @@ from rageval.gate import Thresholds
 from rageval.inputs import InputError
 from rageval.report import build_report
 from workbench.items import ItemsError
-from workbench.projects import open_run, save_run, saved_runs
+from workbench.projects import SavedRun, item_label, open_run, save_run, saved_runs
 from workbench.results import show_cases, show_downloads, show_problem, show_rates, show_summary
 from workbench.store import browser_bridge, load_items, save_items
 
@@ -105,7 +105,7 @@ st.title("Evaluate AI answers")
 
 if state.pop("save_run", False) and state.get("run"):
     try:
-        await save_items(store, [save_run(state.run)])
+        await save_items(store, [save_run(SavedRun(state.run, state.thresholds, state.baseline))])
     except ItemsError as error:
         st.error(f"The run was not saved. {error}")
     else:
@@ -117,11 +117,12 @@ else:
     ask_for_files()
     if runs := saved_runs((await load_items(store)).items):
         st.header("Open a saved run")
-        names = {item.id: f"{item.name} ({item.updated[:10]})" for item in runs}
+        names = {item.id: item_label(item) for item in runs}
         chosen = st.selectbox("Saved runs", [*names], format_func=names.__getitem__)
         if st.button("Open"):
             try:
-                show_run(open_run(next(item for item in runs if item.id == chosen)))
+                saved = open_run(next(item for item in runs if item.id == chosen))
+                show_run(saved.run, saved.baseline, saved.thresholds)
             except InputError as error:
                 show_problem("This saved run cannot be opened.", error)
             else:

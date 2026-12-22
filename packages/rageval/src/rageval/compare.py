@@ -20,6 +20,16 @@ class Delta:
     def change(self) -> float | None:
         return None if self.before is None or self.after is None else self.after - self.before
 
+    @property
+    def points(self) -> str:
+        """The change in percentage points, such as `+24 points`."""
+        if self.change is None:
+            return "No earlier value"
+        points = round(self.change * 100, 1)
+        if not points:
+            return "No change"
+        return f"{points:+g} {'point' if abs(points) == 1 else 'points'}"
+
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
@@ -32,6 +42,17 @@ class Comparison:
     removed: tuple[str, ...]
     changed_cases: tuple[str, ...]
     deltas: tuple[Delta, ...]
+    shared: int
+
+    @property
+    def dataset_note(self) -> str:
+        """Says how the cases differ between the runs, or nothing when they are the same."""
+        if not (self.added or self.removed or self.changed_cases):
+            return ""
+        return (
+            f"The cases differ: {len(self.added)} added, {len(self.removed)} removed and "
+            f"{len(self.changed_cases)} edited. Rates cover different cases, so compare them with care."
+        )
 
 
 def compare(baseline: Run, current: Run) -> Comparison:
@@ -58,4 +79,5 @@ def compare(baseline: Run, current: Run) -> Comparison:
             Delta("Source recall", old.source_recall, new.source_recall),
             Delta("Grounding", old.grounding, new.grounding),
         ),
+        shared=len(shared),
     )

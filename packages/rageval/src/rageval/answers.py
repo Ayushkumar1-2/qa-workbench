@@ -10,6 +10,7 @@ from rageval.fields import MAX_TEXT, Fields
 from rageval.inputs import InputError, decode, read_csv, read_json
 
 MAX_ANSWERS = 5000
+MAX_CONTEXT_TEXT = 200_000  # all retrieved text of one answer together
 FIELDS = ("id", "answer", "citations", "contexts", "latency_ms")
 
 
@@ -43,13 +44,15 @@ def read_answer(raw: object, where: str, separator: str | None = None) -> tuple[
     if separator and isinstance(raw_contexts, str) and raw_contexts.strip():
         try:
             fields.raw = {**fields.raw, "contexts": read_json(raw_contexts)}
-        except ValueError:
+        except ValueError:  # InputError too: a repeated field name makes the list just as wrong
             fields.problem("in CSV, “contexts” must be a JSON list of objects with “id” and “text”.")
             fields.raw = {**fields.raw, "contexts": None}
     for number, item in enumerate(fields.items("contexts"), 1):
         context, problems = _context(item, f"{where}, context {number}")
         contexts.append(context)
         fields.problems += problems
+    if sum(len(context.text) for context in contexts) > MAX_CONTEXT_TEXT:
+        fields.problem(f"the retrieved text is longer than {MAX_CONTEXT_TEXT} characters in total.")
     answer = Answer(
         id=fields.text("id", required=True, limit=100),
         answer=fields.text("answer", limit=MAX_TEXT),
@@ -89,11 +92,15 @@ def parse_answers(content: bytes | str, file_name: str = "answers.json") -> tupl
             if line.strip():
                 try:
                     raw.append(read_json(line))
+                except InputError as error:
+                    raise InputError(f"Line {number}: {error}") from None
                 except ValueError:
                     raise InputError(f"Line {number} is not valid JSON.") from None
         return build_answers(raw)
     try:
         document = read_json(text)
+    except InputError:
+        raise
     except ValueError:
         raise InputError("The file is not valid JSON.") from None
     if isinstance(document, dict):

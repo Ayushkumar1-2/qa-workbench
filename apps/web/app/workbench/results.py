@@ -6,11 +6,9 @@ Dataset and answer text is untrusted, so it only ever goes to st.text and to sel
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
 
 import streamlit as st
 
-from rageval.compare import Delta
 from rageval.evaluate import CaseResult
 from rageval.inputs import InputError
 from rageval.metrics import Rate, format_percent
@@ -34,18 +32,14 @@ def _percent(value: float | None) -> str:
     return "Not measured" if value is None else format_percent(value)
 
 
-def _points(deltas: Sequence[Delta], name: str) -> float | None:
-    change = next((delta.change for delta in deltas if delta.name == name), None)
-    return None if change is None else round(change * 100, 1)
-
-
 def show_summary(report: Report) -> None:
     metrics = report.metrics
     if report.gate.passed:
         st.success("**Release gate passed.** Every threshold is met.")
     else:
         st.error("**Release gate failed.**\n" + "".join(f"\n- {reason}" for reason in report.gate.reasons))
-    deltas = report.comparison.deltas if report.comparison else ()
+    st.caption(report.thresholds.describe(metrics.critical.total))
+    deltas = {delta.name: delta for delta in report.comparison.deltas} if report.comparison else {}
     cards = (
         ("Pass rate", metrics.overall.value),
         ("Critical pass rate", metrics.critical.value),
@@ -55,12 +49,12 @@ def show_summary(report: Report) -> None:
     )
     with st.container(horizontal=True):
         for name, value in cards:
-            points = _points(deltas, name)
-            if points == 0:
+            delta = deltas.get(name)
+            change = delta.points if delta and delta.change is not None else None
+            if change == "No change":
                 same = {"delta_color": "off", "delta_arrow": "off"}
-                st.metric(name, _percent(value), "No change", border=True, width=170, **same)
+                st.metric(name, _percent(value), change, border=True, width=170, **same)
             else:
-                change = None if points is None else f"{points:+g} points"
                 st.metric(name, _percent(value), change, border=True, width=170)
     if metrics.latency_p50 is not None and metrics.latency_p95 is not None:
         st.write(f"Median response time {metrics.latency_p50:.0f} ms. 95% took {metrics.latency_p95:.0f} ms or less.")

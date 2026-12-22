@@ -108,6 +108,19 @@ def test_gate(texts: tuple[str, ...], thresholds: Thresholds, reasons: int) -> N
     assert (gate.passed, len(gate.reasons)) == (not reasons, reasons)
 
 
+def test_a_regression_gate_needs_shared_cases() -> None:
+    thresholds = Thresholds(0, 0, fail_on_regression=True)
+    other = evaluate(Dataset("S", (Case("new", "Q"),)), [Answer("new", "ok")])
+    gate = check_gate(measure(other), thresholds, compare(run(*GOOD), other))
+    assert gate.reasons == ("No case of this run is in the baseline, so nothing shows whether a case got worse.",)
+
+
+def test_a_long_run_name_is_cut_so_the_file_can_be_read_back() -> None:
+    result = evaluate(Dataset("S", CASES), [], "x" * 500)
+    assert result.name == "x" * 200
+    assert parse_run(run_to_json(result)) == result
+
+
 def test_gate_on_regressions() -> None:
     thresholds = Thresholds(0, 0, fail_on_regression=True)
     worse = run("no", "no", GOOD[2])
@@ -150,6 +163,10 @@ def _document() -> dict[str, object]:
         ({"results": [{"case": {"id": "a", "question": "q"}}]}, "has no checks"),
         ({"results": [{"case": {"id": "a"}, "checks": []}]}, "“question” is missing"),
         ({"results": [{"case": {"id": "a", "question": "q"}, "checks": [{"score": 1}]}]}, "“name” is missing"),
+        ({"results": [{"case": {"id": "a", "question": "q"}, "checks": [{"name": "x"}] * 51}]}, "more than 50 checks"),
+        ({"name": "\ud800"}, "“name” has a broken character"),
+        ({"unknown_answers": ["\ud800"]}, "“unknown_answers” has a broken character"),
+        ({"surprise": 1}, "“surprise” is not a known field"),
     ],
 )
 def test_a_wrong_results_file_is_explained(change: dict[str, object], expected: str) -> None:
@@ -160,8 +177,8 @@ def test_a_wrong_results_file_is_explained(change: dict[str, object], expected: 
 def test_a_results_file_that_is_not_json() -> None:
     with pytest.raises(InputError, match="not valid JSON"):
         parse_run("{")
-    with pytest.raises(InputError, match="larger than 10 MB"):
-        parse_run(b" " * (10 * 1024 * 1024 + 1))
+    with pytest.raises(InputError, match="larger than 40 MB"):
+        parse_run(b" " * (40 * 1024 * 1024 + 1))
 
 
 def test_the_summary_in_a_results_file_is_never_trusted() -> None:

@@ -66,8 +66,9 @@
 {% endfor %}
 </ul>
 {% else %}
-<p>Every threshold is met: {{ report.thresholds.critical|percent }} of critical cases and {{ report.thresholds.overall|percent }} of all cases.</p>
+<p>Every threshold is met.</p>
 {% endif %}
+<p class="rule">{{ report.thresholds.describe(metrics.critical.total) }}</p>
 <dl class="facts">
 <div><dt>Run</dt><dd>{{ run.name }}</dd></div>
 <div><dt>Dataset</dt><dd>{{ run.dataset }}</dd></div>
@@ -100,8 +101,8 @@
 {{ links('Failed before, passes now', comparison.fixes, 'No case got better.') }}
 {{ links('Still failing', comparison.still_failing, 'No case fails in both runs.') }}
 </div>
-{% if comparison.added or comparison.removed or comparison.changed_cases %}
-<p class="note">The dataset changed too: {{ comparison.added|length }} added, {{ comparison.removed|length }} removed and {{ comparison.changed_cases|length }} edited. Rates cover different cases, so compare them with care.</p>
+{% if comparison.dataset_note %}
+<p class="note">{{ comparison.dataset_note }}</p>
 {% endif %}
 </section>
 {% endif %}

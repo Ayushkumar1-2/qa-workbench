@@ -5,9 +5,14 @@ from __future__ import annotations
 import re
 import unicodedata
 
-_QUOTES = str.maketrans(
-    {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u00a0": " "}
+# Characters that look alike become one, so a typographic hyphen cannot hide a phone number.
+_LOOKALIKES = str.maketrans(
+    dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212", "-")
+    | dict.fromkeys("\u2018\u2019\u02bc", "'")
+    | dict.fromkeys("\u201c\u201d", '"')
 )
+_MARKDOWN = re.compile(r"\*{2,}|_{2,}|`+|(?<!\w)[*_](?=\S)|(?<=\S)[*_](?!\w)")
+_WORD = re.compile(r"([^\W_]+)")
 _TOKEN = re.compile(r"\d+(?:[.,:]\d+)*|[^\W\d_]+")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 _STOPWORDS = frozenset(
@@ -20,9 +25,17 @@ _STOPWORDS = frozenset(
 )
 
 
+def clean(text: str) -> str:
+    """Removes what a reader cannot see: invisible characters, Markdown emphasis and variants of the same character."""
+    if not text.isascii():
+        text = unicodedata.normalize("NFKC", text).translate(_LOOKALIKES)
+        text = "".join(char for char in text if char.isascii() or unicodedata.category(char) != "Cf")
+    return _MARKDOWN.sub("", text)
+
+
 def normalise(text: str) -> str:
-    """Folds case, quotes and spaces, so that only the wording matters."""
-    return " ".join(unicodedata.normalize("NFKC", text).translate(_QUOTES).casefold().split())
+    """Folds case and spaces too, so that only the wording matters."""
+    return " ".join(clean(text).casefold().split())
 
 
 def tokens(text: str) -> list[str]:
@@ -47,14 +60,9 @@ def sentences(text: str) -> list[str]:
     return [part.strip() for part in _SENTENCE_END.split(text) if part.strip()]
 
 
-def contains(text: str, phrase: str) -> bool:
-    """Finds a whole phrase: `5 days` is not found in `15 days`. Both must be normalised."""
-    start = text.find(phrase)
-    while start >= 0:
-        end = start + len(phrase)
-        before = text[start - 1] if start else " "
-        after = text[end] if end < len(text) else " "
-        if not (before.isalnum() and phrase[0].isalnum()) and not (after.isalnum() and phrase[-1].isalnum()):
-            return True
-        start = text.find(phrase, start + 1)
-    return False
+def mark_words(text: str) -> str:
+    """Puts a mark around every word of normalised text, so that a plain search only finds whole words.
+
+    `5 days` is then not found in `15 days`, and the search takes linear time whatever the text is.
+    """
+    return _WORD.sub("\0\\1\0", text)

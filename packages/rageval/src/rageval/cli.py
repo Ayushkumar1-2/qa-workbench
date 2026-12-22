@@ -13,7 +13,7 @@ from pathlib import Path
 from rageval import __version__
 from rageval.answers import parse_answers
 from rageval.collect import collect, parse_endpoint
-from rageval.dataset import parse_dataset
+from rageval.dataset import parse_dataset, short_name
 from rageval.demo import ASSISTANTS, demo_answers, demo_dataset, demo_file
 from rageval.evaluate import ExtraCheck, Run, evaluate, parse_run
 from rageval.gate import Thresholds
@@ -28,8 +28,9 @@ MAX_LISTED = 20
 
 def printable(text: str) -> str:
     """Makes untrusted text safe to print: no terminal codes, and no commands for the GitHub Actions log."""
-    line = "".join(char if char.isprintable() else " " for char in text)
-    return line.replace("##[", "## [")
+    line = "".join(char if char.isprintable() else " " for char in text).replace("##[", "## [")
+    # The runner reads a line that starts with :: as a command, even after spaces.
+    return f": {line.lstrip()[1:]}" if line.lstrip().startswith("::") else line
 
 
 def _read(path: Path) -> bytes:
@@ -45,7 +46,7 @@ def _write(path: Path, text: str) -> None:
         path.write_text(text, "utf-8", newline="\n")
     except OSError as error:
         raise InputError(f"{path}: {error.strerror or 'the file cannot be written'}.") from None
-    print(f"Wrote {path}")
+    print(f"Wrote {printable(str(path))}")
 
 
 def _load[T](path: Path, parse: Callable[[bytes, str], T]) -> T:
@@ -81,7 +82,10 @@ def _print_report(report: Report) -> None:
         print(f"  Passed before, fails now   {len(comparison.regressions)}")
         print(f"  Failed before, passes now  {len(comparison.fixes)}")
         print(f"  Still failing              {len(comparison.still_failing)}")
-    print(f"\nRelease gate: {'PASSED' if report.gate.passed else 'FAILED'}")
+        if comparison.dataset_note:
+            print(f"  {comparison.dataset_note}")
+    print(f"\n{report.thresholds.describe(metrics.critical.total)}")
+    print(f"Release gate: {'PASSED' if report.gate.passed else 'FAILED'}")
     for reason in report.gate.reasons:
         print(f"  - {reason}")
 
@@ -95,7 +99,13 @@ def _finish(report: Report, args: argparse.Namespace) -> int:
     return PASSED if report.gate.passed else FAILED
 
 
-def _thresholds(args: argparse.Namespace) -> Thresholds:
+def _thresholds(args: argparse.Namespace, has_baseline: bool) -> Thresholds:
+    """Checks the gate options and the report paths before any work, so a paid judge is never wasted."""
+    if args.fail_on_regression and not has_baseline:
+        raise InputError("Failing on a regression needs a baseline to compare with.")
+    for path in (args.html, args.json, args.markdown):
+        if path and (path.is_dir() or any(parent.exists() and not parent.is_dir() for parent in path.parents)):
+            raise InputError(f"{printable(str(path))}: the report cannot be written there.")
     return Thresholds(args.min_overall, args.min_critical, args.fail_on_regression)
 
 
@@ -111,8 +121,8 @@ def _run(args: argparse.Namespace) -> int:
     dataset = _load(args.dataset, parse_dataset)
     answers = _load(args.answers, parse_answers)
     baseline = _results(args.baseline) if args.baseline else None
-    thresholds = _thresholds(args)
-    run = evaluate(dataset, answers, args.name or args.answers.stem, _judge(args))
+    thresholds = _thresholds(args, baseline is not None)
+    run = evaluate(dataset, answers, args.name or short_name(args.answers.stem), _judge(args))
     return _finish(build_report(run, thresholds, baseline), args)
 
 
@@ -124,7 +134,8 @@ def _validate(args: argparse.Namespace) -> int:
 
 
 def _compare(args: argparse.Namespace) -> int:
-    return _finish(build_report(_results(args.current), _thresholds(args), _results(args.baseline)), args)
+    thresholds = _thresholds(args, has_baseline=True)
+    return _finish(build_report(_results(args.current), thresholds, _results(args.baseline)), args)
 
 
 def _demo(args: argparse.Namespace) -> int:

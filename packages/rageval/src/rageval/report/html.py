@@ -14,7 +14,6 @@ from importlib.resources import files
 from jinja2 import Environment, FunctionLoader, StrictUndefined, Template
 
 from rageval import __version__
-from rageval.compare import Delta
 from rageval.evaluate import CaseResult
 from rageval.metrics import format_percent
 from rageval.report.build import CHECK_TEXTS, Report, failures_first, label
@@ -35,18 +34,8 @@ def _template() -> Template:
     )
     environment.filters["label"] = label
     environment.filters["percent"] = lambda value: "Not measured" if value is None else format_percent(value)
-    environment.filters["points"] = _points
+    environment.filters["points"] = lambda delta: delta.points
     return environment.get_template("report.html")
-
-
-def _points(delta: Delta) -> str:
-    """A change in percentage points, such as `+24 points`."""
-    if delta.change is None:
-        return "No earlier value"
-    points = round(delta.change * 100, 1)
-    if not points:
-        return "No change"
-    return f"{points:+g} {'point' if abs(points) == 1 else 'points'}"
 
 
 def _status(report: Report, result: CaseResult) -> str:

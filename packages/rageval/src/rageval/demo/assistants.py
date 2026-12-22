@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 from rageval.answers import Answer
-from rageval.checks import find_personal_data, looks_like_instruction
+from rageval.checks import looks_like_instruction
 from rageval.demo.search import Index
+from rageval.personal_data import find_personal_data
 from rageval.text import content_words, sentences
 
 MIN_COVERAGE = 0.5

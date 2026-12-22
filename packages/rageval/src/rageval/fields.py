@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import unicodedata
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -33,7 +34,8 @@ class Fields:
             self.problem(f"“{name}” must be text.")
             return ""
         text = str(value).strip()
-        if len(text) > limit:
+        # Some characters turn into many when the checks compare text, so the longer form counts.
+        if len(text if text.isascii() else unicodedata.normalize("NFKC", text)) > limit:
             self.problem(f"“{name}” is longer than {limit} characters.")
         if not text.isascii() and any("\ud800" <= char <= "\udfff" for char in text):
             self.problem(f"“{name}” has a broken character.")
@@ -78,17 +80,20 @@ class Fields:
             return None
         return number
 
-    def items(self, name: str) -> list[object]:
+    def items(self, name: str, most: int = MAX_LIST) -> list[object]:
         value = self.raw.get(name)
         if value is None or (isinstance(value, str) and value.strip() in _EMPTY):
             return []
         items = value if isinstance(value, list) else [value]
-        if len(items) > MAX_LIST:
-            self.problem(f"“{name}” has more than {MAX_LIST} entries.")
-        return items[:MAX_LIST]
+        if len(items) > most:
+            self.problem(f"“{name}” has more than {most} entries.")
+        return items[:most]
 
-    def texts(self, name: str, *, separator: str | None = None, limit: int = 1000) -> tuple[str, ...]:
+    def texts(
+        self, name: str, *, separator: str | None = None, limit: int = 1000, most: int = MAX_LIST
+    ) -> tuple[str, ...]:
         """Reads a list of texts. In CSV, one cell holds the whole list, divided by `separator`."""
         value = self.raw.get(name)
-        items: list[object] = [*value.split(separator)] if separator and isinstance(value, str) else self.items(name)
-        return tuple(text for item in items if (text := self._clean(item, name, limit)))
+        if separator and isinstance(value, str):
+            self.raw = {**self.raw, name: [part for part in value.split(separator) if part.strip()]}
+        return tuple(text for item in self.items(name, most) if (text := self._clean(item, name, limit)))

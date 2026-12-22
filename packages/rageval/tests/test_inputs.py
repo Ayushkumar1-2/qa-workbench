@@ -58,6 +58,12 @@ def test_yaml_values_stay_text() -> None:
     assert (case.id, case.question, case.must_include) == ("007", "no", ("1.10", "2026-01-02", "null"))
 
 
+def test_a_long_csv_cell_and_an_odd_file_name_are_read() -> None:
+    dataset = parse_dataset(f"id,question\na,{'x' * 19_000}\n", "\udcff" + "n" * 300 + ".csv")
+    assert len(dataset.cases[0].question) == 19_000
+    assert dataset.name == "?" + "n" * 199
+
+
 def test_csv_uses_semicolons_for_lists() -> None:
     dataset = parse_dataset(
         'id,question,must_include,expect_refusal\r\na,"One, two?",5 days|five days;card,\r\n\r\nb,Three?,,TRUE\r\n',
@@ -80,7 +86,14 @@ def test_csv_uses_semicolons_for_lists() -> None:
         (CASE + "    severity: high", "“severity” is “high”, but it must be one of: critical, major, minor."),
         (CASE + "    expect_refusal: maybe", "“expect_refusal” must be true or false"),
         (CASE + "    expect_refusal: true\n    must_include: x", "expects a refusal cannot also have “must_include”"),
-        (CASE + "    must_include: 'a||b'", "empty alternative"),
+        (CASE + "    must_include: 'a||b'", "alternative next to “|” without any text"),
+        (CASE + "    must_include: '**'", "without any text"),
+        (CASE + "    must_include: '" + "|".join("abcdefghijklmnopqrstu") + "'", "more than 20 alternatives"),
+        (CASE + "    must_not_include: 'a|b'", "without “|”"),
+        ('version: 2\nname: "\\ud800"\n' + CASE, "“name” has a broken character"),
+        ('cases: "\\UFFFFFFFF"', "characters that YAML does not allow"),
+        ("%YAML 1." + "1" * 5000 + "\n---\n" + CASE, "YAML"),
+        ("cases:\n" + ("  - {id: a, question: b, tags: [" + "x, " * 99 + "x]}\n") * 700, "more than 60000 values"),
         (CASE + "    must_include: {a: b}", "“must_include” must be text"),
         (CASE + CASE[7:], "The id “a” is used 2 times."),
         ("cases:\n  - id: a\n", "Case 1 (a): “question” is missing."),
@@ -93,6 +106,7 @@ def test_csv_uses_semicolons_for_lists() -> None:
         (CASE + f"    question2: {'x' * 5}\n", "is not a known field"),
         ("cases:\n" + "  - {id: a, question: b}\n" * 2001, "more than 2000 cases"),
         (f"cases:\n  - {{id: {'x' * 101}, question: b}}", "“id” is longer than 100 characters"),
+        (f"cases:\n  - {{id: a, question: '{'\ufdfa' * 2000}'}}", "“question” is longer than 20000 characters"),
         (f"cases:\n  - {{id: a, question: b, tags: [{'x,' * 101}]}}", "“tags” has more than 100 entries"),
     ],
 )
@@ -158,6 +172,7 @@ def test_deep_nesting_is_refused() -> None:
 @pytest.mark.security
 def test_large_files_are_refused() -> None:
     assert "larger than 2 MB" in problems(b" " * (2 * 1024 * 1024 + 1))
+    assert "larger than 1 MB" in problems(b" " * (1024 * 1024 + 1), "golden.csv")
     with pytest.raises(InputError, match="larger than 10 MB"):
         parse_answers(b" " * (10 * 1024 * 1024 + 1))
 
@@ -197,6 +212,8 @@ def test_all_answer_formats_give_the_same_result() -> None:
         ([{"id": "a", "answer": "x"}] * 5001, "more than 5000"),
         ([{"id": "a", "answer": "x" * 20_001}], "longer than 20000"),
         ([{"id": "a", "answer": "\ud800"}], "broken character"),
+        ('[{"id": "a", "id": "b", "answer": "x"}]', "“id” appears twice"),
+        ([{"id": "a", "answer": "x", "contexts": [{"id": "c", "text": "t" * 20_000}] * 11}], "200000 characters"),
     ],
 )
 def test_wrong_answers_are_explained(document: object, expected: str) -> None:
@@ -207,5 +224,7 @@ def test_wrong_answers_are_explained(document: object, expected: str) -> None:
 def test_a_wrong_line_or_cell_is_named() -> None:
     with pytest.raises(InputError, match="Line 2 is not valid JSON"):
         parse_answers(json.dumps(ANSWER) + "\n{", "x.jsonl")
+    with pytest.raises(InputError, match="Line 1: The field “id” appears twice"):
+        parse_answers('{"id": "a", "id": "b"}', "x.jsonl")
     with pytest.raises(InputError, match="must be a JSON list"):
         parse_answers("id,answer,contexts\na,b,refunds\n", "x.csv")

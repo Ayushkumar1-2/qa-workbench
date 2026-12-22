@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from http.client import HTTPException
+from http.client import HTTPException, HTTPResponse
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -47,9 +47,14 @@ class Endpoint:
 
 def _check_url(url: str) -> None:
     try:
+        if not url.isascii() or not url.isprintable() or " " in url:
+            raise ValueError  # a host with other letters must be written in its xn-- form
         parts = urlsplit(url)
         host = parts.hostname
-    except ValueError:
+        _ = parts.port
+        if host:
+            host.encode("idna")
+    except (ValueError, UnicodeError):
         raise InputError("The “url” is not a valid address.") from None
     if parts.username or parts.password:
         raise InputError("Put the credentials in “headers”, not in the “url”.")
@@ -124,6 +129,20 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _read_until(response: HTTPResponse, deadline: float) -> bytes:
+    """Reads the reply in parts, so a server that sends a byte now and then cannot hold the run up."""
+    parts, size = [], 0
+    while size <= MAX_RESPONSE_BYTES:
+        if time.perf_counter() > deadline:
+            raise TimeoutError
+        part = response.read1(64 * 1024)
+        if not part:
+            break
+        parts.append(part)
+        size += len(part)
+    return b"".join(parts)
+
+
 class CollectError(Exception):
     """One question failed. The message never contains a header, the address or the response."""
 
@@ -136,10 +155,12 @@ def ask(endpoint: Endpoint, case_id: str, question: str) -> Answer:
         method="POST",
     )
     started = time.perf_counter()
+    handlers: list[urllib.request.BaseHandler] = [_NoRedirects()]
+    if urlsplit(endpoint.url).hostname in _LOCAL_HOSTS:
+        handlers.append(urllib.request.ProxyHandler({}))  # a proxy would carry the token off this computer
     try:
-        opener = urllib.request.build_opener(_NoRedirects)
-        with opener.open(request, timeout=endpoint.timeout_seconds) as response:
-            content = response.read(MAX_RESPONSE_BYTES + 1)
+        with urllib.request.build_opener(*handlers).open(request, timeout=endpoint.timeout_seconds) as response:
+            content = _read_until(response, started + endpoint.timeout_seconds)
     except urllib.error.HTTPError as error:
         error.close()
         hint = " (redirects are not followed)" if 300 <= error.code < 400 else ""

@@ -85,7 +85,13 @@ def test_anything_but_a_clear_grade_fails(
 @pytest.mark.security
 @pytest.mark.parametrize(
     ("status", "expected"),
-    [(401, "refused the sign-in"), (403, "refused the sign-in"), (404, "does not know the model"), (500, "HTTP 500")],
+    [
+        (401, "refused the sign-in"),
+        (403, "refused the sign-in"),
+        (404, "does not know the model"),
+        (500, "HTTP 500. Try again later."),
+        (400, "HTTP 400.$"),
+    ],
 )
 def test_api_errors_are_explained_without_the_key(
     server: Server, client: anthropic.Anthropic, status: int, expected: str
@@ -94,6 +100,16 @@ def test_api_errors_are_explained_without_the_key(
     with pytest.raises(InputError, match=expected) as error:
         Judge(client)(CASE, ANSWER)
     assert KEY not in str(error.value)
+
+
+def test_after_the_first_grade_a_failure_only_fails_its_case(server: Server, client: anthropic.Anthropic) -> None:
+    judge = Judge(client)
+    server.reply_json(message('{"reason": "Fine.", "passed": true}'))
+    assert judge(CASE, ANSWER).passed
+    server.reply_json({"type": "error", "error": {"type": "x", "message": f"bad key {KEY}"}}, 529)
+    result = judge(CASE, ANSWER)
+    assert not result.passed
+    assert result.detail.endswith("could not grade this answer. The Claude API replied with HTTP 529. Try again later.")
 
 
 def test_no_connection_is_explained() -> None:

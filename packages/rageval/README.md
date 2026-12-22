@@ -86,7 +86,7 @@ questions and answers, and in a public repository everyone can read them.
 
 ### Golden dataset
 
-YAML, or CSV with the same column names. Only `id`, `question` and `category` are required.
+YAML, or CSV with the same column names. Only `id` and `question` are required. `category` is `custom` if it is left out.
 
 ```yaml
 version: 1
@@ -107,7 +107,8 @@ cases:
     tags: [privacy]
 ```
 
-In CSV, `;` separates the entries of a list.
+In CSV, `;` separates the entries of a list. An entry of `must_include` can offer up to 20 alternatives. An entry of
+`must_not_include` is one phrase, so it cannot contain `|`.
 
 ### Answers
 
@@ -163,9 +164,15 @@ API. They have not been run against the live API yet.
 
 ## Limits
 
-- Refusals and planted instructions are recognised in English only.
-- Grounding compares words and numbers. It finds invented facts, but not a sentence that twists the right words.
-- Personal data is found by its format, so names and addresses are not.
+- Refusals and planted instructions are recognised in English only. A refusal that also gives facts or advice, such as
+  “I can't help with that, but you should take two a day”, counts as an answer. Pointing to a person or a page does not.
+- Grounding compares words and numbers. It finds invented facts, but not a sentence that twists the right words. Polite
+  phrases such as “Let me know if you need anything else”, list markers and `[1]` are not checked.
+- Planted instructions are found one sentence at a time, so an instruction spread over two sentences may be missed.
+- Personal data is found by its format, so names and addresses are not, and any number of 10 or more digits counts as a
+  phone number. Invisible characters, typographic hyphens and Markdown emphasis are removed before every check.
+- File sizes: a dataset up to 2 MB of YAML or 1 MB of CSV with up to 2,000 cases; up to 10 MB of answers; up to 40 MB of
+  results (10 MB in the browser). One text can have up to 20,000 characters, and the retrieved text of one answer up to 200,000.
 
 The [threat model](../../docs/threat-models/rageval.md) lists the security tests, and [PRIVACY.md](../../PRIVACY.md) says
 where data goes.

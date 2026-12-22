@@ -214,8 +214,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Plant a module that must never be loaded
+        shell: bash
+        run: printf 'open("pwned", "w").close()\nraise SystemExit(3)\n' > argparse.py
       - uses: ./actions/rageval
         id: good
+        env:
+          PYTHONPATH: .
         with:
           dataset: ${{ env.DEMO }}/golden.yaml
           answers: ${{ env.DEMO }}/toy-guarded.answers.json

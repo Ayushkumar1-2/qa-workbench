@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +20,7 @@ class Server:
     url: str = ""
     requests: list[dict[str, Any]] = field(default_factory=list)
     reply: Reply = lambda _request: (200, {}, b"{}")
+    trickle: tuple[bytes, float] | None = None  # sent one byte at a time, with this pause in seconds
 
     def reply_json(self, document: object, status: int = 200) -> None:
         self.reply = lambda _request: (status, {"Content-Type": "application/json"}, json.dumps(document).encode())
@@ -39,6 +41,17 @@ def server() -> Iterator[Server]:
                 self.send_header(name, value)
             self.end_headers()
             self.wfile.write(content)
+            if state.trickle:
+                self.send_slowly(*state.trickle)
+
+        def send_slowly(self, content: bytes, pause: float) -> None:
+            try:
+                for index in range(len(content)):
+                    self.wfile.write(content[index : index + 1])
+                    self.wfile.flush()
+                    time.sleep(pause)
+            except OSError:
+                return  # the client gave up, as it should
 
         def log_message(self, *_args: object) -> None:
             """Keeps the test output quiet."""

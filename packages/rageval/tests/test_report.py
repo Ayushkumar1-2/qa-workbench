@@ -75,7 +75,8 @@ def guarded() -> str:
 
 def test_the_page_shows_the_numbers_and_the_comparison(guarded: str) -> None:
     text = " ".join(Page(guarded).text.split())
-    assert "Passed Release gate Every threshold is met: 100% of critical cases and 85% of all cases." in text
+    assert "Passed Release gate Every threshold is met." in text
+    assert "At least 85% of all cases and 100% of critical cases must pass." in text
     assert "Pass rate 100% 25 of 25 cases +24 points" in text
     assert "Critical pass rate 100% 8 of 8 critical cases +62.5 points" in text
     assert "Failed before, passes now 6" in text
@@ -129,6 +130,21 @@ def test_the_colours_match_the_design_system() -> None:
     ours, theirs = colours(REPORT_CSS.read_text("utf-8")), colours(TOKENS.read_text("utf-8"))
     assert len(ours) > 20
     assert {name: theirs.get(name) for name in ours} == ours
+
+
+def test_the_rule_leaves_out_what_does_not_apply() -> None:
+    page = to_html(build_report(evaluate(Dataset("S", (Case("a", "Q"),)), [Answer("a", "Yes.")])))
+    assert "At least 85% of all cases must pass." in page
+    assert "critical cases must" not in page
+
+
+def test_a_changed_dataset_is_named_in_every_format() -> None:
+    old = evaluate(Dataset("S", (Case("a", "Q"), Case("b", "Q"))), [])
+    new = evaluate(Dataset("S", (Case("a", "Q"), Case("c", "Q"))), [])
+    report = build_report(new, baseline=old)
+    note = "The cases differ: 1 added, 1 removed and 0 edited."
+    assert note in to_html(report)
+    assert note in to_markdown(report)
 
 
 def test_a_run_with_unknown_answers_and_silence_says_so() -> None:

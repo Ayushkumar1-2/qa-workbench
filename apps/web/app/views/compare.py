@@ -3,10 +3,11 @@
 import streamlit as st
 
 from rageval.compare import Comparison
-from rageval.evaluate import Run, parse_run
+from rageval.evaluate import parse_run
+from rageval.gate import Thresholds
 from rageval.inputs import InputError
 from rageval.report import build_report
-from workbench.projects import open_run, saved_runs
+from workbench.projects import SavedRun, item_label, open_run, saved_runs
 from workbench.results import show_cases, show_downloads, show_problem, show_summary
 from workbench.store import browser_bridge, load_items
 
@@ -16,11 +17,11 @@ items = {item.id: item for item in saved_runs((await load_items(browser_bridge()
 
 
 def option_name(option: str) -> str:
-    return f"{items[option].name} ({items[option].updated[:10]})" if option in items else option
+    return item_label(items[option]) if option in items else option
 
 
-def choose(title: str, start: int) -> Run | None:
-    """One side of the comparison: a saved run or a results file."""
+def choose(title: str, start: int) -> SavedRun | None:
+    """One side of the comparison: a saved run, with its gate, or a results file, checked with the default gate."""
     st.subheader(title)
     options = [*items, FROM_FILE]
     chosen = st.selectbox(f"{title}: run", options, min(start, len(items)), format_func=option_name)
@@ -28,7 +29,7 @@ def choose(title: str, start: int) -> Run | None:
         if chosen in items:
             return open_run(items[chosen])
         upload = st.file_uploader(f"{title}: results file", type="json", help="Up to 10 MB")
-        return parse_run(upload.getvalue()) if upload else None
+        return SavedRun(parse_run(upload.getvalue()), Thresholds()) if upload else None
     except InputError as error:
         show_problem("This run cannot be opened.", error)
         return None
@@ -44,8 +45,8 @@ def show_changes(comparison: Comparison) -> None:
         with column:
             st.subheader(f"{title}: {len(ids)}")
             st.text("\n".join([*ids[:50], *(["and more"] if len(ids) > 50 else [])]) or "None")
-    if comparison.added or comparison.removed or comparison.changed_cases:
-        st.warning("The two runs used different cases, so compare their rates with care.")
+    if comparison.dataset_note:
+        st.warning(comparison.dataset_note)
 
 
 st.title("Compare two runs")
@@ -57,7 +58,7 @@ with right:
     after = choose("After", 0)
 
 if before and after:
-    report = build_report(after, baseline=before)
+    report = build_report(after.run, after.thresholds, before.run)
     st.header("What changed")
     if report.comparison:
         show_changes(report.comparison)

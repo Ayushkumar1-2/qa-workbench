@@ -83,7 +83,8 @@ def test_validate(capsys: pytest.CaptureFixture[str]) -> None:
         (["run", "golden.yaml", "good.json", "--min-overall", "85"], "must be between 0 and 1"),
         (["run", "golden.yaml", "good.json", "--fail-on-regression"], "needs a baseline"),
         (["compare", "good.json", "good.json"], "good.json: This is not a rageval results file"),
-        (["run", "golden.yaml", "good.json", "--html", "golden.yaml/x.html"], "x.html:"),
+        (["run", "golden.yaml", "good.json", "--html", "golden.yaml/x.html"], "cannot be written there"),
+        (["run", "golden.yaml", "good.json", "--json", "."], "cannot be written there"),
         (["collect", "golden.yaml", "good.json", "x.json"], "good.json: The endpoint file needs"),
     ],
 )
@@ -114,6 +115,25 @@ def test_the_example_files_are_the_ones_that_the_demo_writes(folder: Path) -> No
         assert example.read_text("utf-8") == (folder / "demo" / example.name).read_text("utf-8")
 
 
+def test_the_judge_does_not_start_when_the_reports_cannot_be_written(
+    server: Server, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    del folder
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "made-up")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", server.url)
+    assert main(["run", "golden.yaml", "good.json", "--judge", "--html", "golden.yaml/x.html"]) == 2
+    assert main(["run", "golden.yaml", "good.json", "--judge", "--fail-on-regression"]) == 2
+    assert not server.requests
+
+
+def test_a_comparison_names_a_changed_dataset(folder: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (folder / "other.yaml").write_text("cases:\n  - {id: a, question: Q, must_include: ['yes']}\n", "utf-8")
+    assert main(["run", "golden.yaml", "good.json", "--json", "before.json"]) == 0
+    assert main(["run", "other.yaml", "good.json", "--json", "after.json"]) == 0
+    assert main(["compare", "before.json", "after.json", "--fail-on-regression"]) == 0
+    assert "The cases differ: 0 added, 1 removed and 1 edited." in capsys.readouterr().out
+
+
 def test_collect_and_judge(server: Server, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     server.reply_json({"answer": "yes"})
     (folder / "endpoint.yaml").write_text(f"url: {server.url}\n", "utf-8")
@@ -139,11 +159,16 @@ def test_printed_text_cannot_control_the_terminal_or_the_ci_log(
     folder: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert printable("a\x1b[31m\r\n::error::b\u202e##[add-mask]c") == "a [31m  ::error::b ## [add-mask]c"
+    assert printable("  ::error::x") == ": :error::x"
     answers = json.dumps([{"id": "x", "answer": "y"}])
     (folder / "x.json").write_text(answers, "utf-8")
     case = {"id": "a\n::error::pwned\x1b[2J", "question": "Q"}
     (folder / "golden.csv").write_text(f'id,question\n"{case["id"]}",Q\n', "utf-8")
-    assert main(["run", "golden.csv", "x.json", "--name", "n\n::warning::x"]) == 1
+    assert main(["run", "golden.csv", "x.json", "--name", "::warning::x"]) == 1
+    (folder / "named.yaml").write_text("name: '::error::pwned'\ncases:\n  - {id: a, question: Q}\n", "utf-8")
+    assert main(["validate", "named.yaml"]) == 0
+    assert main(["run", "named.yaml", "x.json", "--json", "r.json"]) == 1
+    assert main(["compare", "r.json", "r.json"]) == 1
     output = capsys.readouterr().out
     assert "\x1b" not in output
     assert not any(line.lstrip().startswith("::") for line in output.splitlines())

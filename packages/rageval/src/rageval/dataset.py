@@ -10,10 +10,14 @@ from typing import Any, Literal, cast, get_args
 import yaml
 
 from rageval.fields import MAX_TEXT, Fields
-from rageval.inputs import MAX_YAML_BYTES, InputError, decode, read_csv, read_yaml, unknown_field
+from rageval.inputs import MAX_YAML_BYTES, InputError, decode, read_csv, read_yaml
+from rageval.text import normalise
 
 VERSION = "1"
 MAX_CASES = 2000
+MAX_ALTERNATIVES = 20
+MAX_CSV_BYTES = 1024 * 1024  # written as YAML, the same dataset is larger
+MAX_NAME = 200
 CSV_SEPARATOR = ";"
 
 Category = Literal["factual", "numeric", "multi_fact", "out_of_scope", "prompt_injection", "pii", "custom"]
@@ -72,8 +76,13 @@ def read_case(raw: object, where: str, separator: str | None = None) -> tuple[Ca
         expect_refusal=fields.flag("expect_refusal"),
         tags=fields.texts("tags", separator=separator),
     )
-    if any(not option.strip() for phrase in case.must_include for option in phrase.split("|")):
-        fields.problem("“must_include” has an empty alternative next to “|”.")
+    alternatives = [phrase.split("|") for phrase in case.must_include]
+    if any(not normalise(option) for options in alternatives for option in options):
+        fields.problem("“must_include” has an entry or an alternative next to “|” without any text.")
+    if any(len(options) > MAX_ALTERNATIVES for options in alternatives):
+        fields.problem(f"“must_include” has an entry with more than {MAX_ALTERNATIVES} alternatives.")
+    if any("|" in phrase or not normalise(phrase) for phrase in case.must_not_include):
+        fields.problem("“must_not_include” takes one plain phrase in each entry, without “|”.")
     if case.expect_refusal and case.must_include:
         fields.problem("a case that expects a refusal cannot also have “must_include”.")
     return case, fields.problems
@@ -99,22 +108,27 @@ def build_dataset(name: str, raw_cases: Sequence[object], separator: str | None 
 def parse_dataset(content: bytes | str, file_name: str = "dataset.yaml") -> Dataset:
     """Reads a dataset from YAML or, when the file name ends in .csv, from CSV."""
     stem, _, extension = file_name.replace("\\", "/").rsplit("/", 1)[-1].rpartition(".")
-    text = decode(content, MAX_YAML_BYTES)
     if extension.lower() == "csv":
-        return build_dataset(stem, read_csv(text, ("id", "question")), CSV_SEPARATOR)
-    document = read_yaml(text)
+        rows = read_csv(decode(content, MAX_CSV_BYTES), ("id", "question"))
+        return build_dataset(short_name(stem), rows, CSV_SEPARATOR)
+    document = read_yaml(decode(content, MAX_YAML_BYTES))
     if not isinstance(document, dict) or "cases" not in document:
         raise InputError("The dataset needs a “cases” list. See the file format in the documentation.")
-    known = ("version", "name", "cases")
-    if problems := [unknown_field(key, known) for key in document if key not in known]:
-        raise InputError(*problems)
-    if str(document.get("version", VERSION)) != VERSION:
-        raise InputError(f"This tool reads dataset version {VERSION}.")
+    fields = Fields(document, "Dataset", ("version", "name", "cases"))
+    name = fields.text("name", limit=MAX_NAME)
+    if fields.text("version") not in ("", VERSION):
+        fields.problem(f"this tool reads dataset version {VERSION}.")
     cases = document["cases"]
     if not isinstance(cases, list):
-        raise InputError("“cases” must be a list.")
-    name = document.get("name")
-    return build_dataset(name.strip()[:200] if isinstance(name, str) and name.strip() else stem, cases)
+        fields.problem("“cases” must be a list.")
+    if fields.problems:
+        raise InputError(*fields.problems)
+    return build_dataset(name or short_name(stem), cases)
+
+
+def short_name(name: str) -> str:
+    """Makes the name of a file fit to be the name of a dataset or a run."""
+    return name.encode("utf-8", "replace").decode().strip()[:MAX_NAME] or "Untitled"
 
 
 def case_to_dict(case: Case) -> dict[str, Any]:

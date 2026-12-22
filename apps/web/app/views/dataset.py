@@ -10,7 +10,7 @@ from rageval.inputs import InputError
 from rageval.report.build import label
 from workbench.drafts import Draft, lines
 from workbench.items import ItemsError
-from workbench.projects import open_dataset, save_dataset, saved_datasets
+from workbench.projects import item_label, open_dataset, save_dataset, saved_datasets
 from workbench.results import file_name, show_problem
 from workbench.store import browser_bridge, load_items, save_items
 
@@ -39,7 +39,7 @@ def start_from_example() -> None:
 def open_other() -> None:
     st.write("This replaces the dataset on the page. You can undo it.")
     upload = st.file_uploader("Golden dataset", type=["yaml", "yml", "csv"], max_upload_size=2)
-    names = {item.id: f"{item.name} ({item.updated[:10]})" for item in saved}
+    names = {item.id: item_label(item) for item in saved}
     chosen = st.selectbox("Or one that you saved", [*names], index=None, format_func=names.__getitem__)
     if not st.button("Open", type="primary"):
         return
@@ -114,6 +114,8 @@ with st.container(horizontal=True):
     if st.button("Open a dataset", shortcut="Alt+O"):
         open_other()
 
+# The name box may hold a name that was typed just before a button was pressed.
+state.draft = replace(state.draft, name=state.get(f"name-{state.form}", state.draft.name))
 if state.pop("save_draft", False):
     item = save_dataset(state.draft.dataset(), state.draft.item_id)
     try:
@@ -123,6 +125,7 @@ if state.pop("save_draft", False):
     else:
         state.draft = replace(state.draft, item_id=item.id)
         state.draft_message = "Saved the dataset in this browser."
+        state.pop("undo_draft", None)  # an undo now would bring back a draft that does not know where it is saved
 if message := state.pop("draft_message", None):
     st.success(message)
 if "undo_draft" in state:
@@ -156,6 +159,7 @@ chosen_id = st.selectbox(
     [NEW, *titles],
     format_func=lambda case_id: titles.get(case_id, "New case"),
     key=f"editing-{state.form}",
+    help="Save the case you are editing first. Choosing another case discards changes that are not saved.",
 )
 current = draft.find(chosen_id)
 edit_case(current)

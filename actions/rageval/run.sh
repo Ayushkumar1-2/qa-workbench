@@ -15,9 +15,9 @@ case "$FAIL_ON_REGRESSION" in
   *) echo "error: fail-on-regression must be true or false." >&2 && exit 2 ;;
 esac
 
-# -P keeps files of the checked-out project from replacing a module of rageval.
+# -I keeps files of the checked-out project, and variables such as PYTHONPATH, from replacing a module of rageval.
 code=0
-PYTHONUTF8=1 "$PYTHON" -P -c '
+"$PYTHON" -I -X utf8 -c '
 import sys
 sys.path[:0] = sys.argv[1:3]
 from rageval.cli import main

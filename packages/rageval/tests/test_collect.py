@@ -64,6 +64,10 @@ def test_the_defaults_fit_a_simple_endpoint(server: Server) -> None:
         ("url: https://example.com\nheaders: {A b: x}", "HTTP does not allow"),
         ("url: https://example.com\ntimeout_seconds: soon", "must be a number"),
         ("url: 'https://[x'", "not a valid address"),
+        ("url: 'https://exämple.com'", "not a valid address"),
+        ("url: 'https://a..b/'", "not a valid address"),
+        ("url: 'https://example.com:99999/'", "not a valid address"),
+        ("url: 'https://exa mple.com'", "not a valid address"),
     ],
 )
 def test_a_wrong_endpoint_file_is_explained(config: str, expected: str) -> None:
@@ -141,6 +145,26 @@ def test_a_slow_or_missing_server_is_explained(server: Server) -> None:
         ask(parse_endpoint(f"url: {server.url}\ntimeout_seconds: 0.2"), "a", "Q")
     with pytest.raises(CollectError, match="cannot be reached"):
         ask(parse_endpoint("url: http://127.0.0.1:9"), "a", "Q")
+
+
+@pytest.mark.security
+def test_a_proxy_is_never_used_for_this_computer(server: Server, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setenv("NO_PROXY", "")
+    server.reply_json({"answer": "Yes."})
+    assert ask(parse_endpoint(f"url: {server.url}"), "a", "Q").answer == "Yes."
+
+
+def test_a_reply_that_trickles_in_still_times_out(server: Server) -> None:
+    def trickle(_request: dict[str, object]) -> tuple[int, dict[str, str], bytes]:
+        return 200, {"Content-Length": "100"}, b""
+
+    server.reply = trickle
+    server.trickle = (b"{" + b" " * 98 + b"}", 0.1)
+    started = time.perf_counter()
+    with pytest.raises(CollectError, match=r"no reply within 0\.5 seconds"):
+        ask(parse_endpoint(f"url: {server.url}\ntimeout_seconds: 0.5"), "a", "Q")
+    assert time.perf_counter() - started < 3
 
 
 def test_one_failure_is_recorded_and_a_total_failure_stops(server: Server) -> None:

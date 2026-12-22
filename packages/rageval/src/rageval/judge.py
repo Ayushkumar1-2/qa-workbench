@@ -54,6 +54,7 @@ class Judge:
         self.client = client
         self.rubric = rubric
         self.model = model
+        self.graded = 0
 
     def __call__(self, case: Case, answer: Answer) -> CheckResult:
         import anthropic  # noqa: PLC0415  # an optional dependency
@@ -80,22 +81,35 @@ class Judge:
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
-        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
-            raise InputError(f"The Claude API refused the sign-in. {SIGN_IN}") from None
         except TypeError as error:  # the SDK has no own error type for a missing sign-in
             if "authentication" not in str(error):
                 raise
             raise InputError(f"You are not signed in to the Claude API. {SIGN_IN}") from None
-        except anthropic.NotFoundError:
-            raise InputError(f"The Claude API does not know the model “{self.model[:60]}”.") from None
-        except anthropic.APIStatusError as error:
-            raise InputError(f"The Claude API replied with HTTP {error.status_code}. Try again later.") from None
-        except anthropic.APIConnectionError:
-            raise InputError("The Claude API cannot be reached. Check your connection.") from None
+        except anthropic.APIError as error:
+            problem = _explain(error, self.model)
+            # The first failure stops the run. Later ones only fail their case, so grades already paid for are kept.
+            if not self.graded:
+                raise InputError(problem) from None
+            return CheckResult("judge", False, 0.0, f"The judge could not grade this answer. {problem}")
+        self.graded += 1
         if response.stop_reason != "end_turn":
             return CheckResult("judge", False, 0.0, f"The judge gave no grade ({response.stop_reason}).")
         text = "".join(block.text for block in response.content if block.type == "text")
         return _read_grade(text)
+
+
+def _explain(error: anthropic.APIError, model: str) -> str:
+    """Says what went wrong without quoting the reply, which could repeat the key."""
+    import anthropic  # noqa: PLC0415  # an optional dependency
+
+    if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+        return f"The Claude API refused the sign-in. {SIGN_IN}"
+    if isinstance(error, anthropic.NotFoundError):
+        return f"The Claude API does not know the model “{model[:60]}”."
+    if isinstance(error, anthropic.APIStatusError):
+        later = " Try again later." if error.status_code == 429 or error.status_code >= 500 else ""
+        return f"The Claude API replied with HTTP {error.status_code}.{later}"
+    return "The Claude API cannot be reached. Check your connection."
 
 
 def _read_grade(text: str) -> CheckResult:

@@ -7,6 +7,7 @@ import difflib
 import io
 import json
 import re
+from collections import Counter
 from collections.abc import Hashable, Iterable
 from typing import Any, NoReturn
 
@@ -14,11 +15,15 @@ import yaml
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_YAML_BYTES = 2 * 1024 * 1024  # the YAML reader is far slower than the JSON one
+MAX_YAML_VALUES = 60_000  # 2,000 full cases have fewer
 MAX_DEPTH = 100
 MAX_PROBLEMS = 20
 
 # Whole strings are matched first, so brackets inside them do not count.
 _STRING_OR_BRACKET = re.compile(r'"(?:[^"\\]|\\.)*+|[\[\]{}]', re.DOTALL)
+
+
+csv.field_size_limit(MAX_BYTES)  # the default is too low for a cell that holds all retrieved text
 
 
 class InputError(ValueError):
@@ -48,8 +53,18 @@ def _no_constant(name: str) -> NoReturn:
     raise ValueError(f"{name} is not valid JSON")
 
 
+def _unique_names(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    document = dict(pairs)
+    if len(document) != len(pairs):
+        repeated = next(name for name, count in Counter(name for name, _ in pairs).items() if count > 1)
+        raise InputError(f"The field “{repeated[:40]}” appears twice in one object.")
+    return document
+
+
 def read_json(text: str) -> Any:
-    """Parses JSON, or raises ValueError. Deep nesting is refused first, because it crashes Python in the browser."""
+    """Parses JSON, or raises ValueError. A repeated field name is an InputError.
+
+    Deep nesting is refused first, because it crashes Python in the browser."""
     depth = 0
     for token in _STRING_OR_BRACKET.finditer(text):
         first = text[token.start()]
@@ -59,7 +74,7 @@ def read_json(text: str) -> Any:
                 raise ValueError("nested too deeply")
         elif first in "]}":
             depth -= 1
-    return json.loads(text, parse_constant=_no_constant)
+    return json.loads(text, parse_constant=_no_constant, object_pairs_hook=_unique_names)
 
 
 class _TextLoader(yaml.BaseLoader):
@@ -69,6 +84,7 @@ class _TextLoader(yaml.BaseLoader):
     """
 
     depth = 0
+    values = 0
 
     def compose_node(self, parent: yaml.Node | None, index: int) -> yaml.Node | None:
         event = self.peek_event()  # type: ignore[no-untyped-call]
@@ -77,6 +93,9 @@ class _TextLoader(yaml.BaseLoader):
             raise InputError(f"Line {line}: YAML anchors and aliases are not supported.")
         if getattr(event, "tag", None):
             raise InputError(f"Line {line}: YAML tags such as “{event.tag[:40]}” are not supported.")
+        self.values += 1
+        if self.values > MAX_YAML_VALUES:
+            raise InputError(f"The file has more than {MAX_YAML_VALUES} values.")
         self.depth += 1
         if self.depth > MAX_DEPTH:
             raise InputError(f"Line {line}: the file is nested too deeply.")
@@ -102,7 +121,9 @@ def read_yaml(text: str) -> Any:
     except yaml.MarkedYAMLError as error:
         line = f"Line {error.problem_mark.line + 1}: " if error.problem_mark else ""
         raise InputError(f"{line}the YAML cannot be read ({error.problem}).") from None
-    except yaml.YAMLError:
+    except InputError:
+        raise
+    except (yaml.YAMLError, ValueError, OverflowError):  # Python refuses some escapes and very long numbers
         raise InputError("The file contains characters that YAML does not allow.") from None
 
 

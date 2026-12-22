@@ -39,6 +39,15 @@ jobs:
           python-version: '3.13'
       - run: pip install --require-hashes -r requirements-dev.txt
       - run: python -m build --no-isolation --outdir dist packages/rageval
+      - name: Check that every package has the version of the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for file in dist/*; do
+            case "$file" in
+              *-"$version"-*.whl | *-"$version".tar.gz) ;;
+              *) echo "$file does not have version $version." >&2 && exit 1 ;;
+            esac
+          done
       - name: Take the release notes from the changelog
         run: |
           awk -v version="${GITHUB_REF_NAME#v}" '

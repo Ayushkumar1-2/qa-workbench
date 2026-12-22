@@ -101,6 +101,7 @@ header .wrap {
   gap: 16px;
 }
 header .mono,
+header .rule,
 .facts dt {
   color: var(--panel-muted);
 }

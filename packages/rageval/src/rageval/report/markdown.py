@@ -38,12 +38,15 @@ def to_markdown(report: Report) -> str:
         "",
         *(f"- {reason}" for reason in report.gate.reasons),
         "",
+        report.thresholds.describe(metrics.critical.total),
+        "",
         f"**All cases:** {metrics.overall}. **Critical cases:** {metrics.critical}.",
         "",
     ]
     if comparison:
         lines += _listed("Passed before, fails now", comparison.regressions)
         lines += _listed("Failed before, passes now", comparison.fixes)
+        lines += [comparison.dataset_note, ""] if comparison.dataset_note else []
     failed = [result for result in failures_first(report.run.results) if not result.passed]
     if failed:
         lines += ["| Failed case | Severity | Checks that failed |", "| --- | --- | --- |"]
