@@ -159,8 +159,8 @@ chosen_id = st.selectbox(
     [NEW, *titles],
     format_func=lambda case_id: titles.get(case_id, "New case"),
     key=f"editing-{state.form}",
-    help="Save the case you are editing first. Choosing another case discards changes that are not saved.",
 )
+st.caption("Save the case you are editing before you choose another one. Changes that are not saved are discarded.")
 current = draft.find(chosen_id)
 edit_case(current)
 if current:
