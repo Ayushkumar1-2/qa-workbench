@@ -47,15 +47,17 @@ def show_summary(report: Report) -> None:
         ("Source recall", metrics.source_recall),
         ("Grounding", metrics.grounding),
     )
+    unchanged = []
     with st.container(horizontal=True):
         for name, value in cards:
             delta = deltas.get(name)
             change = delta.points if delta and delta.change is not None else None
             if change == "No change":
-                same = {"delta_color": "off", "delta_arrow": "off"}
-                st.metric(name, _percent(value), change, border=True, width=170, **same)
-            else:
-                st.metric(name, _percent(value), change, border=True, width=170)
+                unchanged.append(name)  # Streamlit draws an unchanged value in grey, which is too faint to read
+                change = None
+            st.metric(name, _percent(value), change, border=True, width=170)
+    if unchanged:
+        st.write(f"No change: {', '.join(unchanged)}.")
     if metrics.latency_p50 is not None and metrics.latency_p95 is not None:
         st.write(f"Median response time {metrics.latency_p50:.0f} ms. 95% took {metrics.latency_p95:.0f} ms or less.")
     if unknown := len(report.run.unknown_answers):

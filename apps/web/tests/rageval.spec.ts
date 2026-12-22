@@ -36,6 +36,8 @@ const button = (scope: Page | Locator, name: string): Locator =>
 const field = (page: Page, name: string): Locator => page.getByRole('textbox', { name, exact: true });
 
 async function expectAccessible(page: Page): Promise<void> {
+  // While Streamlit redraws, it fades the old elements, which would fail the contrast rule.
+  await expect(page.locator('[data-stale="true"]')).toHaveCount(0);
   const { violations } = await new AxeBuilder({ page }).analyze();
   const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((node) => node.html.slice(0, 200)).join(' | ')}`)).toEqual([]);
@@ -97,7 +99,7 @@ test.describe('from the example to a saved comparison', () => {
     await page.getByRole('button', { name: 'Compare with the guarded assistant' }).click();
     await expect(page.getByText('Release gate passed.')).toBeVisible();
     await expect(await metric(page, 'Pass rate')).toContainText('+24 points');
-    await expect(await metric(page, 'Grounding')).toContainText('No change');
+    await expect(page.getByText('No change: Source recall, Grounding.')).toBeVisible();
     await page.getByRole('button', { name: 'Save in this browser' }).click();
     await expect(page.getByText('2 items saved in this browser')).toBeVisible();
 

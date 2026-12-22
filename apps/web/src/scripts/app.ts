@@ -87,6 +87,10 @@ async function startWorker(): Promise<Worker> {
   const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }));
   const worker = new Worker(url, { type: 'module' });
   worker.addEventListener('error', fail);
+  // Stopping Python before the page goes away keeps Firefox from reporting the interrupted work as an error.
+  addEventListener('pagehide', (event) => {
+    if (!event.persisted) worker.terminate();
+  });
   return worker;
 }
 
