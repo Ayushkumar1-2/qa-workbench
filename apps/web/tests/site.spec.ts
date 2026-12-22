@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 
 const pages = [
   { path: '', title: 'qa-workbench: testing tools that show their evidence' },
+  { path: 'rageval/', title: 'rageval: test AI answers before you release them' },
   { path: 'privacy/', title: 'Privacy | qa-workbench' },
 ];
 const widths = [320, 375, 768, 1440];
@@ -53,7 +54,7 @@ test('internal links and assets all exist', async ({ page, request }) => {
 test('the sitemap lists every page, and each page has its own sharing image', async ({ page, request }) => {
   const sitemap = await (await request.get('sitemap.xml')).text();
   const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1] ?? '').pathname);
-  expect(listed).toEqual(['', 'app/', 'privacy/'].map((path) => `/qa-workbench/${path}`));
+  expect(listed).toEqual(['', 'app/', 'rageval/', 'privacy/'].map((path) => `/qa-workbench/${path}`));
   const images = new Set<string | null>();
   for (const path of listed) {
     await page.goto(path);

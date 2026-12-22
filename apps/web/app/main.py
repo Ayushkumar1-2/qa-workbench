@@ -7,9 +7,13 @@ from workbench.store import browser_bridge, load_items
 
 st.set_page_config(page_title="Browser app | qa-workbench", layout="centered")
 
+# One plain list: with sections, Streamlit puts headings inside the <ul>, which screen readers cannot follow.
 page = st.navigation(
     [
         st.Page("views/start.py", title="Start", default=True),
+        st.Page("views/evaluate.py", title="Evaluate answers"),
+        st.Page("views/compare.py", title="Compare two runs"),
+        st.Page("views/dataset.py", title="Build a dataset"),
         st.Page("views/your_data.py", title="Your data"),
     ]
 )
@@ -23,3 +27,4 @@ with st.sidebar:
         st.markdown(f":small[{len(saved)} {noun} saved in this browser ({size})]")
     else:
         st.markdown(":small[Nothing saved in this browser]")
+    st.markdown(":small[Press ? for keyboard shortcuts]")

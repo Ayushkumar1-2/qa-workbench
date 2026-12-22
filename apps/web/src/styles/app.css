@@ -66,3 +66,41 @@ main {
     transform: translateX(150%);
   }
 }
+
+.shortcuts {
+  width: min(460px, 100% - 40px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: inherit;
+}
+.shortcuts::backdrop {
+  background: rgb(11 27 43 / 60%);
+}
+.shortcuts h2 {
+  font-size: 24px;
+}
+.shortcuts dl {
+  margin-block: 16px;
+}
+.shortcuts dl div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts dt {
+  font: 600 14px/1.8 var(--mono);
+}
+.shortcuts p {
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Streamlit leaves room for its own header bar, which this page does not have. */
+#python [data-testid='stMainBlockContainer'] {
+  padding-top: 48px;
+}

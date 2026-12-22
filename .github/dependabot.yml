@@ -11,13 +11,13 @@ updates:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
   - package-ecosystem: pip
-    directory: /
+    directories: [/, /actions/rageval]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 } # skips releases that may still be withdrawn
     groups:
       python: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /actions/rageval]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 } # skips releases that may still be withdrawn
     groups:

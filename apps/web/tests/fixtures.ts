@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Browser, type Page } from '@playwright/test';
 
 interface Violation {
   directive: string;
@@ -63,9 +63,21 @@ export async function openApp(page: Page, path = 'app/'): Promise<void> {
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 90_000 });
 }
 
-export async function openYourData(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Your data', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your data', exact: true })).toBeVisible();
+/** Chooses a page in the menu and waits for one of its headings. */
+export async function openPage(page: Page, link: string, heading = link): Promise<void> {
+  await page.getByTestId('stSidebarNav').getByRole('link', { name: link, exact: true }).click();
+  await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+}
+
+export const openYourData = (page: Page): Promise<void> => openPage(page, 'Your data');
+
+/** Starts the app in its own browser profile, for a group of tests that share it. */
+export async function startApp(browser: Browser, baseURL = ''): Promise<{ page: Page; watch: Watch }> {
+  const context = await browser.newContext({ baseURL, colorScheme: 'light' });
+  const page = await context.newPage();
+  const watch = await Watch.start(page, baseURL);
+  await openApp(page);
+  return { page, watch };
 }
 
 export { expect };

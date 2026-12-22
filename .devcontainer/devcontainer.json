@@ -2,6 +2,6 @@
   "name": "qa-workbench",
   "image": "mcr.microsoft.com/devcontainers/python:3.13-bookworm",
   "features": { "ghcr.io/devcontainers/features/node:1": { "version": "22" } },
-  "postCreateCommand": "npm ci && pip install -r requirements-dev.txt && npx playwright install --with-deps chromium",
+  "postCreateCommand": "npm ci && pip install -r requirements-dev.txt -e packages/rageval && npx playwright install --with-deps chromium",
   "forwardPorts": [4321]
 }

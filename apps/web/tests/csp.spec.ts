@@ -1,8 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Page } from '@playwright/test';
-import { STLITE_STYLE_HASHES, csp } from '../src/data/csp';
-import { expect, openApp, test } from './fixtures';
+import { FORM_STYLE_HASH, STLITE_STYLE_HASHES, csp } from '../src/data/csp';
+import { expect, openApp, openPage, test } from './fixtures';
 
 const policyOf = (page: Page) => page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
 
@@ -111,12 +111,17 @@ test.describe('Content Security Policy', { tag: '@security' }, () => {
         expect(body).toContain(value);
         await route.fulfill({ response, body: body.replace(` ${value}`, '') });
       });
-      const refusal = page.waitForEvent('console', {
-        predicate: (message) => /Content.Security.Policy/i.test(message.text()),
-        timeout: 90_000,
-      });
-      await page.goto('app/');
-      await refusal;
+      const refusal = () =>
+        page.waitForEvent('console', {
+          predicate: (message) => /Content.Security.Policy/i.test(message.text()),
+          timeout: 90_000,
+        });
+      if (value === FORM_STYLE_HASH) {
+        await openApp(page);
+        await Promise.all([refusal(), openPage(page, 'Build a dataset')]);
+      } else {
+        await Promise.all([refusal(), page.goto('app/')]);
+      }
     });
   }
 });

@@ -1,0 +1,70 @@
+name: rageval
+description: Check the answers of an AI assistant against golden cases, and fail the job if they are not good enough.
+author: Ayush Kumar
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  dataset:
+    description: Golden dataset (.yaml or .csv)
+    required: true
+  answers:
+    description: Answers of your assistant (.json, .jsonl or .csv)
+    required: true
+  baseline:
+    description: Results file (.json) of an earlier run to compare with
+    default: ''
+  name:
+    description: Name of this run in the report. The default is the name of the answers file.
+    default: ''
+  min-overall:
+    description: Share of all cases that must pass, from 0 to 1
+    default: '0.85'
+  min-critical:
+    description: Share of critical cases that must pass, from 0 to 1
+    default: '1'
+  fail-on-regression:
+    description: Set to true to fail if a case passed in the baseline and fails now
+    default: 'false'
+  artifact-name:
+    description: Name of the artifact with the report. Give each job its own name.
+    default: rageval-report
+
+outputs:
+  results:
+    description: Path of the results file (.json). Keep it as the baseline of a later run.
+    value: ${{ steps.run.outputs.results }}
+  report:
+    description: Path of the HTML report
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      id: python
+      with:
+        python-version: '3.13'
+        update-environment: false # leaves the Python of your job alone
+    - name: Check the answers
+      id: run
+      shell: bash
+      env:
+        PYTHON: ${{ steps.python.outputs.python-path }}
+        ACTION: ${{ github.action_path }}
+        DATASET: ${{ inputs.dataset }}
+        ANSWERS: ${{ inputs.answers }}
+        BASELINE: ${{ inputs.baseline }}
+        NAME: ${{ inputs.name }}
+        MIN_OVERALL: ${{ inputs.min-overall }}
+        MIN_CRITICAL: ${{ inputs.min-critical }}
+        FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
+      run: bash "$ACTION/run.sh"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: ${{ !cancelled() && steps.run.outputs.results }}
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ steps.run.outputs.report }}
+          ${{ steps.run.outputs.results }}

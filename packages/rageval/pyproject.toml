@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling==1.32.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "qa-workbench-rageval"
+version = "0.1.0"
+description = "Test an AI assistant the way you test software: golden cases, explicit checks, a release gate and regression comparison."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Ayush Kumar" }]
+requires-python = ">=3.12"
+dependencies = ["jinja2>=3.1.6", "pyyaml>=6.0.2"]
+keywords = ["llm", "rag", "evaluation", "testing", "qa"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Testing",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+judge = ["anthropic>=2"]
+
+[project.scripts]
+rageval = "rageval.cli:main"
+
+[project.urls]
+Homepage = "https://ayushkumar1-2.github.io/qa-workbench/"
+Source = "https://github.com/Ayushkumar1-2/qa-workbench/tree/main/packages/rageval"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rageval"]

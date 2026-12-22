@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" font-family="Inter, Arial, sans-serif" font-size="16" fill="#0b1b2b">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#0a7547"/></marker></defs>
+  <rect width="880" height="440" rx="12" fill="#fbfbf8"/>
+  <g fill="none" stroke="#48586a" stroke-width="1.5" stroke-dasharray="6 5">
+    <rect x="24" y="20" width="560" height="180" rx="12"/>
+    <rect x="24" y="224" width="560" height="196" rx="12"/>
+  </g>
+  <text x="44" y="48" font-weight="700">Browser app</text>
+  <text x="44" y="252" font-weight="700">Command line or GitHub Action</text>
+  <g fill="#fff" stroke="#0b1b2b" stroke-width="1.5">
+    <rect x="44" y="90" width="150" height="70" rx="8"/><rect x="236" y="90" width="150" height="70" rx="8"/><rect x="418" y="90" width="150" height="70" rx="8"/>
+    <rect x="44" y="296" width="150" height="70" rx="8"/><rect x="236" y="296" width="150" height="70" rx="8"/><rect x="418" y="296" width="150" height="70" rx="8"/>
+    <rect x="690" y="238" width="166" height="70" rx="8"/><rect x="690" y="340" width="166" height="70" rx="8"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="119" y="120" font-weight="700">Your files</text><text x="119" y="142">untrusted</text>
+    <text x="311" y="120" font-weight="700">Checks</text><text x="311" y="142">no network</text>
+    <text x="493" y="120" font-weight="700">Report</text><text x="493" y="142">download, save</text>
+    <text x="119" y="326" font-weight="700">Your files</text><text x="119" y="348">untrusted</text>
+    <text x="311" y="326" font-weight="700">Checks</text><text x="311" y="348">no network</text>
+    <text x="493" y="326" font-weight="700">collect, judge</text><text x="493" y="348">only if you ask</text>
+    <text x="773" y="268" font-weight="700">Your endpoint</text><text x="773" y="290">questions, token</text>
+    <text x="773" y="370" font-weight="700">Claude API</text><text x="773" y="392">answers, your key</text>
+    <text x="630" y="292" font-size="14">HTTPS</text>
+  </g>
+  <g stroke="#0a7547" stroke-width="2.5" fill="none" marker-end="url(#a)">
+    <path d="M194 125H234"/><path d="M386 125H416"/><path d="M194 331H234"/><path d="M418 331H388"/>
+    <path d="M568 322L688 278"/><path d="M568 342L688 372"/>
+  </g>
+</svg>

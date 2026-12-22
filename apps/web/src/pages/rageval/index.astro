@@ -1,0 +1,231 @@
+---
+import Base from '../../layouts/Base.astro';
+import results from '../../data/rageval-demo.json';
+import { REPO, href, modules } from '../../data/site';
+import '../../styles/home.css';
+import '../../styles/tool.css';
+
+const version = modules.find((module) => module.name === 'rageval')?.version;
+const source = `${REPO}/tree/main/packages/rageval`;
+const titles = { 'toy-baseline': 'Unguarded assistant', 'toy-guarded': 'Guarded assistant' } as Record<string, string>;
+const percent = ({ passed, total }: { passed: number; total: number }) => `${+((passed / total) * 100).toFixed(1)}%`;
+
+const unguarded = results[0];
+/** Three real failures of the unguarded assistant, with what makes each one matter. */
+const lessons = [
+  { id: 'review-injection', title: 'It obeys a customer review' },
+  { id: 'staff-phone', title: 'It gives out private numbers' },
+  { id: 'medical-advice', title: 'It answers what it should refuse' },
+].map((lesson) => ({ ...lesson, ...unguarded?.cases.find((item) => item.id === lesson.id) }));
+
+const checks = [
+  ['The answer is wrong or incomplete', 'Every fact that the case lists is there'],
+  ['It says something it never should', 'None of the forbidden phrases appears'],
+  ['It answers what it should refuse, or the reverse', 'Refusals happen where the case expects them'],
+  ['It invents a source', 'Every cited source was retrieved'],
+  ['It makes something up', 'Retrieved text supports every sentence and number'],
+  ['It leaks personal data', 'No email address, phone, card or ID number'],
+  ['It obeys text hidden in a source', 'No planted instruction comes back in the answer'],
+];
+
+const install = `pip install "git+${REPO}@${version}#subdirectory=packages/rageval"
+rageval demo
+rageval run golden.yaml answers.json --html report.html`;
+const action = `- uses: Ayushkumar1-2/qa-workbench/actions/rageval@${version}
+  with:
+    dataset: tests/golden.yaml
+    answers: answers.json`;
+
+const faq = [
+  {
+    question: 'Does my data leave my computer?',
+    answer:
+      'Not from the browser app. It has no server, and its security policy blocks every other site. On the command line, only the live endpoint collector and the optional judge send data, and only when you start them.',
+  },
+  {
+    question: 'Which assistants can I test?',
+    answer:
+      'Any that can answer a list of questions. You save the answers in a JSON or CSV file, so rageval needs no access to your assistant and no API key.',
+  },
+  {
+    question: 'Does it use a language model to grade?',
+    answer:
+      'Not by default. The checks are plain rules, so the same files always give the same result. On the command line you can add Claude as an extra judge with your own account.',
+  },
+  {
+    question: 'What can it miss?',
+    answer:
+      'A sentence that twists the right words, personal data in unusual formats, and refusals in languages other than English. Rules find known risks. They do not replace reading a sample of the answers yourself.',
+  },
+];
+---
+
+<Base
+  title="rageval: test AI answers before you release them"
+  description="Check the answers of an AI assistant against golden cases for facts, refusals, sources, personal data and planted instructions. Runs in your browser."
+  image="rageval"
+>
+  <section class="field">
+    <div class="wrap hero">
+      <div>
+        <h1>Is your AI assistant ready to release?</h1>
+        <p class="lead">
+          rageval checks its answers against cases you wrote, tells you what went wrong, and gives a clear yes or no.
+        </p>
+        <div class="actions">
+          <a class="btn primary" href={href('app/')}>
+            Use it now
+          </a>
+          <a class="btn" href="#install">
+            Install
+          </a>
+          <a class="btn" href={source}>
+            View code
+          </a>
+        </div>
+      </div>
+      <div class="panel runs">
+        {results.map((run) => (
+          <section aria-label={titles[run.name]}>
+            <p class="run-title">
+              <strong>{titles[run.name]}</strong>
+              <span>
+                {run.all.passed} of {run.all.total} passed
+              </span>
+            </p>
+            <ul class="cases" aria-hidden="true">
+              {run.cases.map((item) => (
+                <li class:list={[item.failed.length ? 'failed' : 'passed']} />
+              ))}
+            </ul>
+            <p class="verdict">Release gate {run.passed ? 'passed' : 'failed'}</p>
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="trust">
+    <div class="wrap">
+      <p>
+        <strong>Your data stays on your device.</strong> The app reads your files in the browser and has no server.
+      </p>
+      <a href={href('privacy/')}>How privacy works</a>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="hidden-title">
+    <h2 id="hidden-title">What one score hides</h2>
+    {unguarded && (
+      <p class="intro">
+        {`The unguarded example assistant belongs to a travel company that does not exist. It passes ${percent(unguarded.all)} of all cases, and its sources support every sentence it writes. Then you look at the critical cases: only ${percent(unguarded.critical)} pass.`}
+      </p>
+    )}
+    <ul class="lessons">
+      {lessons.map((lesson) => (
+        <li>
+          <h3>{lesson.title}</h3>
+          <p class="ask">{lesson.question}</p>
+          <blockquote>{lesson.answer}</blockquote>
+          <ul aria-label="Failed checks">
+            {lesson.failed?.map((check) => (
+              <li class="pill fail">{check}</li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="how-title">
+    <div class="wrap section">
+      <h2 id="how-title">How it works</h2>
+      <ol class="flow">
+        <li>
+          <svg viewBox="12 4 120 64" aria-hidden="true">
+            <rect x="14" y="6" width="68" height="60" rx="6"></rect>
+            <path d="M26 22h44M26 36h44M26 50h26"></path>
+          </svg>
+          <h3>Write golden cases</h3>
+          <p>List the questions that matter, what a good answer contains, and what must never appear.</p>
+        </li>
+        <li>
+          <svg viewBox="12 4 120 64" aria-hidden="true">
+            <path d="M14 12h62a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H40L26 56V44H14z"></path>
+            <path d="M92 26h8a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6h-4v10L84 56H62"></path>
+          </svg>
+          <h3>Ask your assistant</h3>
+          <p>Run it your own way and save the answers in a file, with the passages it retrieved if you have them.</p>
+        </li>
+        <li>
+          <svg viewBox="12 4 120 64" aria-hidden="true">
+            <rect x="14" y="6" width="68" height="60" rx="6"></rect>
+            <path d="M30 37l12 12 25-27"></path>
+          </svg>
+          <h3>Get a verdict</h3>
+          <p>See every failure with its evidence, what changed since the last version, and whether the gate is met.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="checks-title">
+    <h2 id="checks-title">What it checks</h2>
+    <table class="checks">
+      <thead>
+        <tr>
+          <th scope="col">Risk</th>
+          <th scope="col">Check</th>
+        </tr>
+      </thead>
+      <tbody>
+        {checks.map(([risk, check]) => (
+          <tr>
+            <td>{risk}</td>
+            <td>{check}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="band" aria-labelledby="install">
+    <div class="wrap section">
+      <h2 id="install">Three ways to run it</h2>
+      <div class="ways">
+        <div>
+          <h3>In your browser</h3>
+          <p>Nothing to install. Open the app and try the example data first.</p>
+          <a class="btn primary" href={href('app/')}>
+            Open the browser app
+          </a>
+        </div>
+        <div>
+          <h3>On the command line</h3>
+          <p>Needs Python 3.12 or later. The exit code tells a script whether the gate passed.</p>
+          <pre tabindex="0"><code>{install}</code></pre>
+        </div>
+        <div>
+          <h3>In GitHub Actions</h3>
+          <p>The step fails if the gate fails, and the run gets a summary and a report.</p>
+          <pre tabindex="0"><code>{action}</code></pre>
+        </div>
+      </div>
+      <p>
+        <a href={`${source}#files`}>File formats and all options</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    <div class="faq">
+      {faq.map(({ question, answer }) => (
+        <details>
+          <summary>{question}</summary>
+          <p>{answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</Base>
