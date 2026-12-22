@@ -32,6 +32,17 @@ async function metric(page: Page, name: string): Promise<Locator> {
 const button = (scope: Page | Locator, name: string): Locator =>
   scope.locator('[data-testid^="stBaseButton"]').filter({ hasText: new RegExp(`^${name}$`) });
 
+/** Chooses an option. A click during a redraw can leave the list closed, so it waits and tries again. */
+async function pick(page: Page, box: Locator, option: RegExp): Promise<void> {
+  await expect(page.locator('[data-stale="true"]')).toHaveCount(0);
+  const choice = page.getByRole('option', { name: option });
+  await expect(async () => {
+    if (!(await choice.isVisible())) await box.click();
+    await expect(choice).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await choice.click();
+}
+
 /** A help icon is labelled “Help for …”, so match the text box by its exact name. */
 const field = (page: Page, name: string): Locator => page.getByRole('textbox', { name, exact: true });
 
@@ -237,8 +248,7 @@ test.describe('own files', () => {
     await page.getByRole('button', { name: 'Add case' }).click();
     await expect(page.getByText('Another case already has the id “refund-time”.')).toBeVisible();
 
-    await page.getByRole('combobox', { name: /choose one to edit/ }).click();
-    await page.getByRole('option', { name: /refund-time/ }).click();
+    await pick(page, page.getByRole('combobox', { name: /choose one to edit/ }), /refund-time/);
     await page.getByRole('button', { name: 'Delete this case' }).click();
     await expect(page.getByText('0 cases, 0 of them critical.')).toBeVisible();
     await page.getByRole('button', { name: 'Undo' }).click();
@@ -263,8 +273,7 @@ test.describe('own files', () => {
     await openPage(page, 'Build a dataset');
     await page.getByRole('button', { name: 'Open a dataset' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('combobox').click();
-    await page.getByRole('option', { name: /Refund questions/ }).click();
+    await pick(page, dialog.getByRole('combobox'), /Refund questions/);
     await button(dialog, 'Open').click();
     await expect(field(page, 'Dataset name')).toHaveValue('Refund questions');
     await watch.expectClean();
